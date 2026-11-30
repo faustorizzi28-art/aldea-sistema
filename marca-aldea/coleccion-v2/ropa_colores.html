@@ -1,0 +1,48 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Arch;src:url(file:///home/user/aldea-sistema/videos/public/fonts/archivo-latin-800-normal.woff2);font-weight:800}
+@font-face{font-family:Arch;src:url(file:///home/user/aldea-sistema/videos/public/fonts/archivo-latin-700-normal.woff2);font-weight:700}
+@font-face{font-family:Arch;src:url(file:///home/user/aldea-sistema/videos/public/fonts/archivo-latin-500-normal.woff2);font-weight:500}
+@font-face{font-family:Anton;src:url(file:///home/user/aldea-sistema/videos/public/fonts/anton-latin-400-normal.woff2)}
+@font-face{font-family:IS;src:url(file:///home/user/aldea-sistema/videos/public/fonts/instrument-serif-latin-400-italic.woff2);font-style:italic}
+@font-face{font-family:Marker;src:url(fonts/permanent-marker-latin-400-normal.woff2)}
+body{margin:0;background:transparent}
+#t{width:2600px;background:#E6E3DD;padding:90px;box-sizing:border-box;font-family:Arch;color:#1d1d1d}
+h1{font:800 110px/1 Arch;margin:0;letter-spacing:-.02em;font-style:normal}
+.sub{font:500 28px Arch;letter-spacing:.2em;color:#666;margin:18px 0 60px}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+.card{background:#D9D6D0;border-radius:24px;padding:40px;display:flex;flex-direction:column;align-items:center}
+.cap{font:800 26px Arch;letter-spacing:.24em;margin-top:18px}.cap2{font:500 22px Arch;color:#555;margin-top:6px;text-align:center}
+</style></head><body>
+<div id="t"><h1>ALDEA · MARRÓN · AMARILLA · ROJA</h1><div class="sub">CLEAN · BOLD · ESPALDA PROTAGONISTA</div><div class="g" id="g"></div></div>
+<div id="prints"></div>
+<script>
+const tee=(c)=>`<path d="M210 35 Q300 80 390 35 L520 70 Q548 80 560 110 L600 250 L505 280 L500 640 L100 640 L95 280 L0 250 L40 110 Q52 80 80 70 Z" fill="${c}"/><path d="M210 35 Q300 80 390 35" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="10"/><path d="M95 280 L100 640 M505 280 L500 640" stroke="rgba(0,0,0,.12)" stroke-width="3"/>`;
+const D=[
+{id:'staff',rol:'STAFF',tee:'#5E6B33',ink:'#F3EEE2',acc:'#E8C547',lbl:'STAFF · OLIVA',desc:'ALDEA repetido x4 (contorno/lleno), firma a mano arriba',
+ art:v=>{const rows=[0,1,2,3].map(i=>`<text x="300" y="${210+i*96}" text-anchor="middle" font-family="Arch" font-weight="800" font-size="112" letter-spacing="2" textLength="470" lengthAdjust="spacingAndGlyphs" ${i%2===0?`fill="none" stroke="${v.ink}" stroke-width="3"`:`fill="${v.ink}"`}>ALDEA</text>`).join('');
+  return `<text x="300" y="100" text-anchor="middle" font-family="Marker" font-size="44" fill="${v.acc}" transform="rotate(-4 300 90)">staff de verano</text>${rows}
+  <text x="66" y="555" font-family="Arch" font-weight="700" font-size="17" letter-spacing="2" fill="${v.ink}">ALDEA DE VALLE</text><text x="66" y="578" font-family="Arch" font-weight="700" font-size="17" letter-spacing="2" fill="${v.ink}">CÓRDOBA · ARGENTINA</text><text x="66" y="601" font-family="Arch" font-weight="700" font-size="17" letter-spacing="2" fill="${v.ink}">TEMPORADA 26/27</text>
+  <text x="534" y="560" text-anchor="end" font-family="Arch" font-weight="500" font-size="18" fill="${v.ink}">hecho en</text><text x="534" y="592" text-anchor="end" font-family="Arch" font-weight="800" font-size="30" fill="${v.acc}">EL VALLE</text>`;}},
+{id:'profe',rol:'PROFE',tee:'#5A1E22',ink:'#EFE3D0',acc:'#E3A04A',lbl:'PROFE · BORDÓ',desc:'Estilo "Walk your story": JUGÁ tu VERANO, itálica bold',
+ art:v=>`<g transform="skewX(-10) translate(70 0)"><text x="40" y="270" font-family="Arch" font-weight="800" font-size="140" fill="${v.ink}" letter-spacing="-4" textLength="330" lengthAdjust="spacingAndGlyphs">JUGÁ</text>
+  <text x="385" y="268" font-family="Arch" font-weight="500" font-size="60" fill="${v.acc}">tu</text>
+  <rect x="40" y="292" width="480" height="7" fill="${v.acc}"/>
+  <text x="40" y="440" font-family="Arch" font-weight="800" font-size="140" fill="${v.ink}" letter-spacing="-4" textLength="480" lengthAdjust="spacingAndGlyphs">VERANO</text></g>
+  <image href="carpa-${v.ink.slice(1)}.png" x="408" y="462" width="34" height="40"/><text x="450" y="496" font-family="Arch" font-weight="800" font-size="30" letter-spacing="2" fill="${v.ink}">LDEA</text>
+  <text x="300" y="590" text-anchor="middle" font-family="Arch" font-weight="700" font-size="22" letter-spacing="10" fill="${v.acc}">PROFE · ESCUELA DE VERANO</text>`},
+{id:'guardavida',rol:'GUARDAVIDA',tee:'#B3201F',ink:'#FFFFFF',acc:'#FFFFFF',lbl:'GUARDAVIDA · ROJA',desc:'Estilo "Tokyo": la carpa como sol sobre franjas de agua',
+ art:v=>`<text x="60" y="270" font-family="Arch" font-weight="800" font-size="130" letter-spacing="-3" fill="${v.ink}">ALDE</text>
+  <circle cx="460" cy="222" r="72" fill="${v.ink}"/><image href="carpa-${v.tee.slice(1)}.png" x="415" y="168" width="90" height="106"/>
+  ${[0,1,2,3].map(i=>`<rect x="200" y="${300+i*28}" width="330" height="14" fill="${v.ink}"/>`).join('')}
+  <text x="60" y="345" font-family="Arch" font-weight="800" font-size="40" fill="${v.ink}">POOL</text><text x="60" y="400" font-family="Arch" font-weight="800" font-size="40" fill="${v.ink}">CREW</text>
+  <text x="300" y="500" text-anchor="middle" font-family="Anton" font-size="96" letter-spacing="4" fill="${v.ink}">GUARDAVIDA</text>
+  <text x="300" y="545" text-anchor="middle" font-family="Arch" font-weight="700" font-size="20" letter-spacing="9" fill="${v.ink}">ALDEA DE VALLE · CÓRDOBA</text>`},
+{id:'merch',rol:'ALDEA',tee:'#9C9C9C',ink:'#2B2B2B',acc:'#2B2B2B',lbl:'MERCH · GRIS MELANGE',desc:'College clásico "Brooklyn": para vender a la gente',
+ art:v=>{let o='';const L='ALDEA'.split(''),n=L.length;L.forEach((c,i)=>{const a=(-14+7*i)*Math.PI/180,x=300+700*Math.sin(a),y=950-700*Math.cos(a);o+=i===0?`<g transform="translate(${x},${y}) rotate(${-14+7*i})"><image href="carpa-${v.ink.slice(1)}.png" x="-58" y="-128" width="112" height="130"/></g>`:`<text x="${x}" y="${y}" transform="rotate(${-14+7*i} ${x} ${y})" text-anchor="middle" font-family="Anton" font-size="150" fill="${v.ink}">${c}</text>`;});
+  return o+`<rect x="160" y="300" width="280" height="66" fill="${v.ink}"/><text x="300" y="350" text-anchor="middle" font-family="Anton" font-size="44" letter-spacing="4" fill="${v.tee}">EST. CÓRDOBA</text>
+  <text x="300" y="470" text-anchor="middle" font-family="Anton" font-size="110" letter-spacing="2" fill="${v.ink}">DE VALLE</text>`;}}];
+const g=document.getElementById('g');
+const P=[{n:'MARRÓN',tee:'#4A2F1A',ink:'#F3E3C3',acc:'#F2C318'},{n:'AMARILLA',tee:'#F2C318',ink:'#3E2A1A',acc:'#C62828'},{n:'ROJA',tee:'#B3201F',ink:'#FFFFFF',acc:'#F2C318'}];
+for(const d of D){ for(const p of P){ const v={...d,...p}; const art=d.art(v);
+ g.insertAdjacentHTML('beforeend',`<div class="card"><svg viewBox="0 0 600 660" width="700">${tee(v.tee)}<svg x="140" y="110" width="320" height="352" viewBox="0 0 600 660">${art}</svg></svg><div class="cap">${d.rol} · ${p.n}</div></div>`);}}
+</script></body></html>
