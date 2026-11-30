@@ -1,0 +1,68 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Varsity;src:url(fonts/alfa-slab-one-latin-400-normal.woff2)}
+@font-face{font-family:College;src:url(fonts/graduate-latin-400-normal.woff2)}
+@font-face{font-family:Marker;src:url(fonts/permanent-marker-latin-400-normal.woff2)}
+@font-face{font-family:IS;src:url(file:///home/user/aldea-sistema/videos/public/fonts/instrument-serif-latin-400-italic.woff2);font-style:italic}
+@font-face{font-family:Arch;src:url(file:///home/user/aldea-sistema/videos/public/fonts/archivo-latin-800-normal.woff2);font-weight:800}
+@font-face{font-family:Arch;src:url(file:///home/user/aldea-sistema/videos/public/fonts/archivo-latin-500-normal.woff2);font-weight:500}
+body{margin:0;background:transparent}
+#t{width:2600px;background:#E9E3D6;padding:90px;box-sizing:border-box;font-family:Arch;color:#2A1D12}
+h1{font:400 150px/0.9 Varsity;margin:0;letter-spacing:.01em}h1 span{color:#C62828}
+.sub{font:500 30px Arch;letter-spacing:.2em;margin:24px 0 70px;color:#6b5a48}
+.fila{display:flex;gap:50px;align-items:center;margin-bottom:80px}
+.cap{font:800 24px Arch;letter-spacing:.3em;text-align:center;margin-top:14px}
+.nota{max-width:560px}.nota b{font:400 64px/1 Varsity;display:block;margin-bottom:16px}.nota p{font:500 26px/1.55 Arch;color:#5a4a3a;margin:0}
+.chip{display:inline-block;width:40px;height:40px;border-radius:50%;margin-right:10px;border:2px solid rgba(0,0,0,.15);vertical-align:middle}
+</style></head><body>
+<div id="t"><h1>ALDEA <span>SUPPLY</span> CO.</h1><div class="sub">COLECCIÓN STAFF 26/27 · OVERSIZE · VARSITY · HECHO EN CÓRDOBA</div><div id="filas"></div></div>
+<div id="prints"></div>
+<script>
+const NS='http://www.w3.org/2000/svg';
+// silueta oversize: hombros caídos, cuerpo cuadrado
+const tee=(c,s)=>`<path d="M220 30 Q300 72 380 30 L520 58 Q560 70 575 110 L600 300 L512 318 L510 650 L90 650 L88 318 L0 300 L25 110 Q40 70 80 58 Z" fill="${c}" stroke="${s}" stroke-width="3"/><path d="M220 30 Q300 72 380 30" fill="none" stroke="${s}" stroke-width="12" opacity=".3"/><path d="M88 318 L90 650 M512 318 L510 650" stroke="${s}" stroke-width="2" opacity=".25"/>`;
+// textura gastada (serigrafía vintage)
+const gast=id=>`<filter id="${id}"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.7 1.12"/><feComposite in="SourceGraphic" operator="in"/></filter>`;
+// palabra en arco con la carpa como primera A
+function arco({letras,cx,cy,r,size,fill,stroke,sw,tipi,ang=10,tipiH}){
+  let o='';const n=letras.length;const a0=-ang*(n-1)/2;
+  letras.forEach((ch,i)=>{const a=(a0+ang*i)*Math.PI/180;const x=cx+r*Math.sin(a),y=cy-r*Math.cos(a);const deg=a0+ang*i;
+    if(ch==='^'){const h=tipiH||size*0.86,w=h*0.85;o+=`<g transform="translate(${x},${y}) rotate(${deg})"><image href="${tipi}" x="${-w/2}" y="${-h}" width="${w}" height="${h}"/></g>`;}
+    else o+=`<text x="${x}" y="${y}" transform="rotate(${deg} ${x} ${y})" text-anchor="middle" font-family="Varsity" font-size="${size}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" paint-order="stroke" stroke-linejoin="round">${ch}</text>`;});
+  return o;}
+const D=[
+ {id:'staff',rol:'STAFF',tee:'#F2CF62',linea:'#c9a640',ink:'#3E2A1A',out:'#F6ECD6',acc:'#C62828',tipiI:'carpa-marron.png',tipiA:'carpa-rojo.png',
+  nota:['Varsity amarilla','Remera manteca, tinta café con contorno crema. Atrás el ALDEA en arco tipo universidad americana, la carpa como A y el número de temporada.'],chips:['#F2CF62','#3E2A1A','#F6ECD6','#C62828']},
+ {id:'profe',rol:'PROFE',tee:'#F3E9D2',linea:'#cbbd9c',ink:'#3E2A1A',out:'#F2CF62',acc:'#2F4A38',tipiI:'carpa-marron.png',tipiA:'carpa-marron.png',
+  nota:['Camp crema','Remera crudo/crema, tinta café con amarillo. Sello de campamento: ESCUELA DE VERANO en círculo y PROFE en letra college.'],chips:['#F3E9D2','#3E2A1A','#F2CF62','#2F4A38']},
+ {id:'guardavida',rol:'GUARDAVIDA',tee:'#C62828',linea:'#9d1f1f',ink:'#F6ECD6',out:'#3E2A1A',acc:'#F2CF62',tipiI:'carpa-crema.png',tipiA:'carpa-amarillo.png',
+  nota:['Rescue roja','Roja intensa, tinta crema con amarillo. Ondas de pileta, la carpa como sol y GUARDAVIDA bien grande para que se vea de lejos.'],chips:['#C62828','#F6ECD6','#F2CF62','#3E2A1A']}];
+function frente(v,w){ // pecho: ALDEA en arco suave, la A es la carpa
+  return `<svg viewBox="0 0 600 320" width="${w}"><defs>${gast('g'+v.id+w)}</defs><g filter="url(#g${v.id+w})">${arco({letras:['^','L','D','E','A'],cx:300,cy:900,r:760,size:150,fill:v.ink,stroke:v.out,sw:9,tipi:v.tipiI,ang:8.2,tipiH:150})}
+  <text x="300" y="232" text-anchor="middle" font-family="College" font-size="38" letter-spacing="10" fill="${v.ink}">DE VALLE</text>
+  <text x="300" y="290" text-anchor="middle" font-family="Arch" font-weight="800" font-size="22" letter-spacing="9" fill="${v.acc}">EST. CÓRDOBA · ARG</text></g></svg>`;}
+function espalda(v,w){
+  let inner='';
+  if(v.id==='staff') inner=`${arco({letras:['^','L','D','E','A'],cx:300,cy:860,r:640,size:150,fill:v.ink,stroke:v.out,sw:10,tipi:v.tipiI,ang:9.8,tipiH:158})}
+   <text x="300" y="480" text-anchor="middle" font-family="Varsity" font-size="230" fill="${v.acc}" stroke="${v.ink}" stroke-width="14" paint-order="stroke">26</text>
+   <rect x="130" y="515" width="340" height="72" rx="8" fill="${v.ink}"/><text x="300" y="570" text-anchor="middle" font-family="College" font-size="52" letter-spacing="14" fill="${v.tee}">STAFF</text>
+   <text x="300" y="635" text-anchor="middle" font-family="Arch" font-weight="800" font-size="19" letter-spacing="5" fill="${v.ink}">TEMPORADA 26/27 · ALDEA DE VALLE</text>`;
+  if(v.id==='profe'){ let t=''; inner=`<circle cx="300" cy="300" r="230" fill="none" stroke="${v.ink}" stroke-width="10"/><circle cx="300" cy="300" r="170" fill="${v.out}" stroke="${v.ink}" stroke-width="6"/>
+   <path id="cir" d="M300 300 m-200 0 a200 200 0 1 1 400 0 a200 200 0 1 1 -400 0" fill="none"/>
+   <text font-family="College" font-size="34" letter-spacing="6" fill="${v.ink}"><textPath href="#cir" startOffset="0">ALDEA DE VALLE ★ ESCUELA DE VERANO ★ 26/27 ★</textPath></text>
+   <image href="${v.tipiA}" x="230" y="185" width="140" height="165"/>
+   <text x="300" y="420" text-anchor="middle" font-family="Varsity" font-size="44" fill="${v.ink}">CAMP</text>
+   <text x="300" y="640" text-anchor="middle" font-family="Varsity" font-size="170" fill="${v.ink}" stroke="${v.out}" stroke-width="10" paint-order="stroke" transform="rotate(-5 300 600)">PROFE</text>
+   <text x="300" y="700" text-anchor="middle" font-family="Marker" font-size="40" fill="${v.acc}" transform="rotate(-5 300 690)">jugar es cosa seria</text>`;}
+  if(v.id==='guardavida') inner=`<circle cx="300" cy="215" r="120" fill="${v.acc}"/><image href="${v.tipiI}" x="230" y="120" width="140" height="165"/>
+   ${[0,1,2].map(k=>`<path d="M60 ${330+k*34} q40 -26 80 0 t80 0 t80 0 t80 0 t80 0 t80 0" fill="none" stroke="${k===1?v.acc:v.ink}" stroke-width="12" stroke-linecap="round"/>`).join('')}
+   <text x="300" y="530" text-anchor="middle" font-family="Varsity" font-size="96" fill="${v.ink}" stroke="${v.out}" stroke-width="10" paint-order="stroke" textLength="520" lengthAdjust="spacingAndGlyphs">GUARDAVIDA</text>
+   <text x="300" y="595" text-anchor="middle" font-family="College" font-size="40" letter-spacing="12" fill="${v.acc}">ALDEA DE VALLE</text>
+   <text x="300" y="645" text-anchor="middle" font-family="Arch" font-weight="800" font-size="22" letter-spacing="8" fill="${v.ink}">POOL CREW · 26/27</text>`;
+  return `<svg viewBox="0 0 600 720" width="${w}"><defs>${gast('b'+v.id+w)}</defs><g filter="url(#b${v.id+w})">${inner}</g></svg>`;}
+const filas=document.getElementById('filas'),pr=document.getElementById('prints');
+for(const v of D){
+ const mock=(art,lbl,top,w)=>`<div><svg viewBox="0 0 600 660" width="640">${tee(v.tee,v.linea)}<foreignObject x="${(600-w)/2}" y="${top}" width="${w}" height="560">${art}</foreignObject></svg><div class="cap">${v.rol} · ${lbl}</div></div>`;
+ filas.insertAdjacentHTML('beforeend',`<div class="fila">${mock(frente(v,250),'FRENTE',150,250)}${mock(espalda(v,330),'ESPALDA',105,330)}<div class="nota"><b>${v.rol}</b><p>${v.nota[0]} · ${v.nota[1]}</p><div style="margin-top:22px">${v.chips.map(c=>`<span class="chip" style="background:${c}"></span>`).join('')}</div></div></div>`);
+ pr.insertAdjacentHTML('beforeend',`<div id="pecho-${v.id}" style="display:inline-block">${frente(v,3000)}</div><div id="espalda-${v.id}" style="display:inline-block">${espalda(v,3000)}</div>`);
+}
+</script></body></html>
