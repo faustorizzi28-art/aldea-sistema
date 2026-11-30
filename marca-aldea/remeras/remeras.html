@@ -1,0 +1,49 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Arch;src:url(file:///home/user/aldea-sistema/videos/public/fonts/archivo-latin-800-normal.woff2);font-weight:800}
+@font-face{font-family:Arch;src:url(file:///home/user/aldea-sistema/videos/public/fonts/archivo-latin-700-normal.woff2);font-weight:700}
+@font-face{font-family:Arch;src:url(file:///home/user/aldea-sistema/videos/public/fonts/archivo-latin-500-normal.woff2);font-weight:500}
+@font-face{font-family:IS;src:url(file:///home/user/aldea-sistema/videos/public/fonts/instrument-serif-latin-400-normal.woff2)}
+@font-face{font-family:IS;src:url(file:///home/user/aldea-sistema/videos/public/fonts/instrument-serif-latin-400-italic.woff2);font-style:italic}
+body{margin:0;background:transparent;font-family:Arch}
+/* palabra ALDEA con la A = carpa */
+.word{display:flex;align-items:flex-end;gap:.02em;font:800 1em/0.78 Arch;letter-spacing:.02em}
+.tipi{display:inline-block;height:1.0em;width:auto;margin-right:.03em;vertical-align:bottom}
+#tablero{width:2400px;padding:80px;box-sizing:border-box;background:#EFEBE2}
+h1{font:400 96px IS;margin:0;color:#3B2A1A}h1 i{color:#B8860B}
+.sub{font:500 30px Arch;color:#6b5a48;letter-spacing:.08em;margin:10px 0 60px}
+.fila{display:flex;gap:60px;margin-bottom:70px}
+.item{display:flex;flex-direction:column;align-items:center;gap:20px}
+.cap{font:700 26px Arch;letter-spacing:.24em;color:#3B2A1A}
+.shirt{position:relative;width:520px;height:600px}
+.shirt svg{position:absolute;inset:0}
+.front .art{position:absolute;left:0;right:0;top:170px;display:flex;flex-direction:column;align-items:center}
+.back .art{position:absolute;left:0;right:0;top:120px;display:flex;flex-direction:column;align-items:center}
+/* archivos de estampa */
+.estampa{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;background:transparent}
+</style></head><body>
+<div id="tablero">
+<h1>Remeras de staff <i>Aldea de Valle</i></h1>
+<div class="sub">AMARILLO + MARRÓN · LA "A" ES LA CARPA DE ALDEA · GUARDAVIDAS EN ROJO</div>
+<div id="filas"></div>
+</div>
+<div id="estampas"></div>
+<script>
+const shirt=(c,stroke)=>`<svg viewBox="0 0 520 600"><path d="M170 20 Q260 70 350 20 L470 70 L515 200 L430 230 L430 590 L90 590 L90 230 L5 200 L50 70 Z" fill="${c}" stroke="${stroke}" stroke-width="3"/><path d="M170 20 Q260 70 350 20" fill="none" stroke="${stroke}" stroke-width="10" opacity=".35"/></svg>`;
+const img=c=>c==="#FFFFFF"?"carpa-blanco.png":(c==="#F2C318"?"carpa-amarillo.png":"carpa-marron.png");
+const word=(ink,size)=>`<div class="word" style="color:${ink};font-size:${size}px"><img class="tipi" src="${img(ink)}">LDEA</div>`;
+const V=[
+ {id:'staff',rol:'STAFF',fondo:'#F2C318',tinta:'#4A2F1A',linea:'#c79e10'},
+ {id:'profe',rol:'PROFE',fondo:'#F2C318',tinta:'#4A2F1A',linea:'#c79e10'},
+ {id:'guardavida',rol:'GUARDAVIDA',fondo:'#D62828',tinta:'#FFFFFF',linea:'#a51d1d',acento:'#F2C318'}];
+const filas=document.getElementById('filas');
+for(const v of V){
+ const ac=v.acento||v.tinta;
+ const frente=`<div class="item"><div class="shirt front">${shirt(v.fondo,v.linea)}<div class="art">${word(v.tinta,92)}<div style="font:700 17px Arch;letter-spacing:.5em;color:${v.tinta};margin-top:16px;padding-left:.5em">DE VALLE</div></div></div><div class="cap">${v.rol} · FRENTE</div></div>`;
+ const espalda=`<div class="item"><div class="shirt back">${shirt(v.fondo,v.linea)}<div class="art"><img src="${img(ac)}" style="height:80px"><div style="font:800 ${v.rol.length>6?44:80}px/1 Arch;letter-spacing:.06em;color:${v.tinta};margin-top:24px">${v.rol}</div><div style="width:90px;height:5px;background:${ac};margin:20px 0"></div><div style="font:400 italic 40px IS;color:${v.tinta}">Aldea de Valle</div></div></div><div class="cap">${v.rol} · ESPALDA</div></div>`;
+ filas.insertAdjacentHTML('beforeend',`<div class="fila">${frente}${espalda}<div class="item" style="justify-content:center;max-width:900px"><div style="font:400 64px IS;color:#3B2A1A">${v.rol[0]+v.rol.slice(1).toLowerCase()}</div><div style="font:500 26px/1.6 Arch;color:#6b5a48">Remera ${v.id==='guardavida'?'roja':'amarilla'} · estampa ${v.id==='guardavida'?'blanca (carpa amarilla atrás)':'marrón'}<br>Frente: ALDEA en el pecho, la A es la carpa<br>Espalda: carpa + ${v.rol} + Aldea de Valle</div></div></div>`);
+ // estampas a tamaño de impresión (transparentes)
+ const e=document.getElementById('estampas');
+ e.insertAdjacentHTML('beforeend',`<div class="estampa" id="pecho-${v.id}" style="width:3000px;height:1300px">${word(v.tinta,760)}<div style="font:700 118px Arch;letter-spacing:.5em;color:${v.tinta};margin-top:110px;padding-left:.5em">DE VALLE</div></div>`);
+ e.insertAdjacentHTML('beforeend',`<div class="estampa" id="espalda-${v.id}" style="width:3000px;height:3200px"><img src="${img(ac)}" style="height:800px"><div style="font:800 ${v.rol.length>6?440:720}px/1 Arch;letter-spacing:.06em;color:${v.tinta};margin-top:200px">${v.rol}</div><div style="width:700px;height:40px;background:${ac};margin:170px 0"></div><div style="font:400 italic 330px IS;color:${v.tinta}">Aldea de Valle</div></div>`);
+}
+</script></body></html>
