@@ -16,7 +16,7 @@ h1{font:400 96px IS;margin:0;color:#3B2A1A}h1 i{color:#B8860B}
 .cap{font:700 26px Arch;letter-spacing:.24em;color:#3B2A1A}
 .shirt{position:relative;width:520px;height:600px}
 .shirt svg{position:absolute;inset:0}
-.front .art{position:absolute;left:0;right:0;top:170px;display:flex;flex-direction:column;align-items:center}
+.front .art{position:absolute;left:0;right:0;top:150px;display:flex;flex-direction:column;align-items:center}
 .back .art{position:absolute;left:0;right:0;top:120px;display:flex;flex-direction:column;align-items:center}
 /* archivos de estampa */
 .estampa{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;background:transparent}
@@ -30,7 +30,9 @@ h1{font:400 96px IS;margin:0;color:#3B2A1A}h1 i{color:#B8860B}
 <script>
 const shirt=(c,stroke)=>`<svg viewBox="0 0 520 600"><path d="M170 20 Q260 70 350 20 L470 70 L515 200 L430 230 L430 590 L90 590 L90 230 L5 200 L50 70 Z" fill="${c}" stroke="${stroke}" stroke-width="3"/><path d="M170 20 Q260 70 350 20" fill="none" stroke="${stroke}" stroke-width="10" opacity=".35"/></svg>`;
 const img=c=>c==="#FFFFFF"?"carpa-blanco.png":(c==="#F2C318"?"carpa-amarillo.png":"carpa-marron.png");
-const word=(ink,size)=>`<div class="word" style="color:${ink};font-size:${size}px"><img class="tipi" src="${img(ink)}">LDEA</div>`;
+const word=(ink,size,sub=true)=>{const L=[["A",-4,0.02],["L",3,-0.04],["D",-2,0.02],["E",3,-0.03],["A",-3,0.02]];
+ const letras=L.map(([c,r,y],i)=>i===0?`<img src="${img(ink)}" style="height:.9em;margin-right:-.02em;transform:rotate(${r}deg) translateY(${y}em);transform-origin:50% 100%">`:`<span style="display:inline-block;transform:rotate(${r}deg) translateY(${y}em) scaleX(1.08);transform-origin:50% 100%;margin-left:.035em">${c}</span>`).join("");
+ return `<div style="display:flex;flex-direction:column;align-items:center;color:${ink}"><div style="display:flex;align-items:flex-end;font:800 ${size}px/0.8 Arch;letter-spacing:-.01em">${letras}</div>`+(sub?`<svg viewBox="0 0 400 60" style="width:${size*3.4}px;margin-top:${size*0.12}px"><path d="M10 40 Q200 0 390 40" fill="none" stroke="${ink}" stroke-width="5" stroke-linecap="round"/><path id="arc${size}${ink.slice(1)}" d="M70 58 Q200 26 330 58" fill="none"/><text fill="${ink}" font-family="Arch" font-weight="700" font-size="26" letter-spacing="9"><textPath href="#arc${size}${ink.slice(1)}" startOffset="50%" text-anchor="middle">DE VALLE</textPath></text></svg>`:"")+`</div>`;};
 const V=[
  {id:'staff',rol:'STAFF',fondo:'#F2C318',tinta:'#4A2F1A',linea:'#c79e10'},
  {id:'profe',rol:'PROFE',fondo:'#F2C318',tinta:'#4A2F1A',linea:'#c79e10'},
@@ -38,12 +40,12 @@ const V=[
 const filas=document.getElementById('filas');
 for(const v of V){
  const ac=v.acento||v.tinta;
- const frente=`<div class="item"><div class="shirt front">${shirt(v.fondo,v.linea)}<div class="art">${word(v.tinta,92)}<div style="font:700 17px Arch;letter-spacing:.5em;color:${v.tinta};margin-top:16px;padding-left:.5em">DE VALLE</div></div></div><div class="cap">${v.rol} · FRENTE</div></div>`;
- const espalda=`<div class="item"><div class="shirt back">${shirt(v.fondo,v.linea)}<div class="art"><img src="${img(ac)}" style="height:80px"><div style="font:800 ${v.rol.length>6?44:80}px/1 Arch;letter-spacing:.06em;color:${v.tinta};margin-top:24px">${v.rol}</div><div style="width:90px;height:5px;background:${ac};margin:20px 0"></div><div style="font:400 italic 40px IS;color:${v.tinta}">Aldea de Valle</div></div></div><div class="cap">${v.rol} · ESPALDA</div></div>`;
+ const frente=`<div class="item"><div class="shirt front">${shirt(v.fondo,v.linea)}<div class="art"><img src="estampa-pecho-${v.id}.png" style="width:320px"></div></div><div class="cap">${v.rol} · FRENTE</div></div>`;
+ const espalda=`<div class="item"><div class="shirt back">${shirt(v.fondo,v.linea)}<div class="art" style="top:110px"><img src="estampa-espalda-${v.id}.png" style="width:270px"></div></div><div class="cap">${v.rol} · ESPALDA</div></div>`;
  filas.insertAdjacentHTML('beforeend',`<div class="fila">${frente}${espalda}<div class="item" style="justify-content:center;max-width:900px"><div style="font:400 64px IS;color:#3B2A1A">${v.rol[0]+v.rol.slice(1).toLowerCase()}</div><div style="font:500 26px/1.6 Arch;color:#6b5a48">Remera ${v.id==='guardavida'?'roja':'amarilla'} · estampa ${v.id==='guardavida'?'blanca (carpa amarilla atrás)':'marrón'}<br>Frente: ALDEA en el pecho, la A es la carpa<br>Espalda: carpa + ${v.rol} + Aldea de Valle</div></div></div>`);
  // estampas a tamaño de impresión (transparentes)
  const e=document.getElementById('estampas');
- e.insertAdjacentHTML('beforeend',`<div class="estampa" id="pecho-${v.id}" style="width:3000px;height:1300px">${word(v.tinta,760)}<div style="font:700 118px Arch;letter-spacing:.5em;color:${v.tinta};margin-top:110px;padding-left:.5em">DE VALLE</div></div>`);
- e.insertAdjacentHTML('beforeend',`<div class="estampa" id="espalda-${v.id}" style="width:3000px;height:3200px"><img src="${img(ac)}" style="height:800px"><div style="font:800 ${v.rol.length>6?440:720}px/1 Arch;letter-spacing:.06em;color:${v.tinta};margin-top:200px">${v.rol}</div><div style="width:700px;height:40px;background:${ac};margin:170px 0"></div><div style="font:400 italic 330px IS;color:${v.tinta}">Aldea de Valle</div></div>`);
+ e.insertAdjacentHTML('beforeend',`<div class="estampa" id="pecho-${v.id}" style="width:3000px;height:1300px">${word(v.tinta,780)}</div>`);
+ e.insertAdjacentHTML('beforeend',`<div class="estampa" id="espalda-${v.id}" style="width:3000px;height:3200px"><img src="${img(ac)}" style="height:800px"><div style="font:800 ${v.rol.length>6?330:700}px/1 Arch;letter-spacing:-.01em;color:${v.tinta};margin-top:200px;transform:rotate(-4deg) scaleX(1.1)">${v.rol}</div><div style="width:700px;height:40px;background:${ac};margin:170px 0"></div><div style="font:400 italic 330px IS;color:${v.tinta}">Aldea de Valle</div></div>`);
 }
 </script></body></html>
