@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:'Lilita One';src:url(fonts/fontsource-lilita-one-5.3.0/files/lilita-one-latin-400-normal.woff2) format('woff2');}
+@font-face{font-family:'Archivo';font-weight:800;src:url(fonts/fontsource-archivo-5.3.0/files/archivo-latin-800-normal.woff2) format('woff2');}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1080px;overflow:hidden;background:radial-gradient(circle at 50% 42%,#46A8EA 0,#1E7BC8 55%,#165FA3 100%);position:relative;font-family:'Archivo'}
+.ondas{position:absolute;inset:0;background:repeating-radial-gradient(circle at 50% 42%,rgba(255,255,255,.08) 0 36px,transparent 36px 72px)}
+.agua{position:absolute;left:0;right:0;bottom:0;height:250px;background:#0F5FA8}
+.agua::before{content:"";position:absolute;left:-40px;right:-40px;top:-50px;height:100px;background:radial-gradient(ellipse 80px 50px at 80px 50px,#0F5FA8 98%,transparent) repeat-x;background-size:160px 100px}
+.c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-bottom:90px}
+.sol{width:150px;height:150px;border-radius:50%;background:#F2CA11;border:7px solid #16306A;display:flex;align-items:center;justify-content:center;margin-bottom:26px;box-shadow:0 0 0 18px rgba(242,202,17,.25)}
+.sol svg{height:84px;width:auto;color:#16306A}
+.staff{font:190px/0.85 'Lilita One';color:#F2CA11;-webkit-text-stroke:10px #16306A;paint-order:stroke fill;text-shadow:0 12px 0 #16306A;letter-spacing:.02em}
+.sub{margin-top:30px;font:62px/1 'Lilita One';color:#fff;-webkit-text-stroke:6px #16306A;paint-order:stroke fill;text-shadow:0 6px 0 #16306A}
+.pill{margin-top:26px;background:#1F8F4E;color:#F2CA11;border:6px solid #16306A;border-radius:999px;padding:12px 34px;font:44px/1 'Lilita One';box-shadow:6px 6px 0 #16306A}
+.pill span{color:#fff}
+.roles{position:absolute;left:0;right:0;top:880px;text-align:center;font:800 40px "Archivo";color:#fff;letter-spacing:.06em}
+.roles b{color:#F2CA11}
+</style></head><body><div class="ondas"></div><div class="agua"></div>
+<div class="c"><div class="sol">CARPA</div><div class="staff">STAFF</div><div class="sub">Escuela de Verano</div><div class="pill">ALDEA <span>DE VALLE</span> · 2026-27</div></div><div class="roles">Profes <b>·</b> Seños <b>·</b> Guardavidas</div>
+</body></html>
