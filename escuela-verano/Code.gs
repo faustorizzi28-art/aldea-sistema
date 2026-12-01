@@ -49,6 +49,7 @@ const CONFIG = {
   // Efectivo: los precios cargados son los de EFECTIVO. Transferencia y Mercado Pago pagan este % más.
   // (se cambia también desde Administración → Ajustes)
   recargoTransferenciaPct: 10,  // ⚠️ de ejemplo: confirmar
+  recargoDesde: '2026-12-01',    // las transferencias hechas ANTES de esta fecha no llevan recargo (aunque se aprueben después)
   mailFotosDelDia: true,        // a las 19 h, mail a las familias de los chicos que fueron con el link a las fotos del día
   efectivoDesde: '',                       // vacío = se acepta efectivo desde ya. Con una fecha (AAAA-MM-DD), antes de esa fecha se cobra solo por transferencia y sin recargo
   transferenciaSinRecargoHasta: '',        // vacío = el recargo por transferencia rige desde ya (el % se pone en Administración → Ajustes)
@@ -1457,7 +1458,7 @@ function accRegistrarPago_(d, sesion) {
     if (!monto) throw new Error('Poné el monto.');
     const medio = limpio_(d.medio) || (soloTransferencia_() ? 'Transferencia' : 'Efectivo');
     agregar_('Pagos', { id: uid_(), fecha: d.fecha || hoy_(), inscripcionId: i.id, familiaId: i.familiaId, chico: i.chico, sede: i.sede, monto,
-      medio, nota: limpio_(d.nota), cargadoPor: sesion.s, acredita: acreditaDe_(monto, medio, (Number(i.total) || 0) - (Number(i.pagado) || 0)) });
+      medio, nota: limpio_(d.nota), cargadoPor: sesion.s, acredita: acreditaDe_(monto, medio, (Number(i.total) || 0) - (Number(i.pagado) || 0), d.fecha || hoy_()) });
     const r = recalcularInsc_(i.id);
     if (d.avisar) avisoPagoFamilia_(i, monto, r);
     return r;
@@ -1816,12 +1817,49 @@ function accRevisarComprobante_(d, sesion) {
     const monto = Math.round(Number(d.monto) || Number(c.monto));
     const i = filas_('Inscripciones').filter(x => x.id === c.inscripcionId)[0];
     agregar_('Pagos', { id: uid_(), fecha: hoy_(), inscripcionId: i.id, familiaId: i.familiaId, chico: i.chico, sede: i.sede, monto,
-      medio: 'Transferencia', nota: 'Comprobante ' + c.id, cargadoPor: sesion.s, acredita: acreditaDe_(monto, 'Transferencia', (Number(i.total) || 0) - (Number(i.pagado) || 0)) });
+      medio: 'Transferencia', nota: 'Comprobante ' + c.id, cargadoPor: sesion.s, acredita: acreditaDe_(monto, 'Transferencia', (Number(i.total) || 0) - (Number(i.pagado) || 0), iso_(c.fecha)) });
     actualizar_('Comprobantes', c._fila, { estado: 'Aprobado', revisadoPor: sesion.s, monto });
     const r = recalcularInsc_(i.id);
     avisoPagoFamilia_(i, monto, r);
     return { estado: 'Aprobado', saldo: r.saldo };
   } finally { lock.releaseLock(); }
+}
+
+/** ¿La familia subió un comprobante (no rechazado) o tiene un pago registrado hasta esa fecha? */
+function comprobanteATiempo_(inscId, hasta) {
+  return filas_('Comprobantes').some(c => c.inscripcionId === inscId && c.estado !== 'Rechazado' && iso_(c.fecha) <= hasta) ||
+    filas_('Pagos').some(p => p.inscripcionId === inscId && iso_(p.fecha) <= hasta && (Number(p.acredita) || Number(p.monto)) > 0);
+}
+
+/**
+ * Corrección del 1/12/2026: a las familias que pagaron o subieron el comprobante hasta el 30/11 y pasaron igual
+ * a precio regular, les vuelve el precio de la promo (inscripción $35.000) y sus transferencias de antes del 1/12
+ * se acreditan sin recargo. Corre sola una vez en el aviso diario; también se puede correr desde el editor.
+ */
+function respetarPromoPagadaATiempo() {
+  const hasta = '2026-11-30', cambios = [];
+  const etapas = CONFIG.sedes.aldea.precios.etapas, promo = etapas.filter(e => e.id === 'promo')[0], reg = etapas[etapas.length - 1];
+  const dif = (reg.inscripcion || 0) - (promo.inscripcion || 0);
+  // 1) transferencias anteriores al recargo que se acreditaron con descuento
+  const comp = {}; filas_('Comprobantes').forEach(c => { comp['Comprobante ' + c.id] = c; });
+  filas_('Pagos').forEach(p => {
+    const c = comp[String(p.nota || '').trim()], fecha = c ? iso_(c.fecha) : iso_(p.fecha);
+    if (!/transfer|mercado/i.test(String(p.medio)) || fecha >= (CONFIG.recargoDesde || '9999')) return;
+    if (Number(p.acredita) !== Number(p.monto)) { actualizar_('Pagos', p._fila, { acredita: Number(p.monto) }); cambios.push('Pago de ' + p.chico + ': acredita ' + pesos_(p.monto) + ' (sin recargo)'); }
+  });
+  // 2) inscripciones que pasaron a precio regular pese a haber pagado a tiempo
+  filas_('Inscripciones').forEach(i => {
+    if (i.estado === 'Cancelada' || i.etapa !== 'Precio regular' || String(i.notas || '').indexOf('Pasó a precio regular') < 0) return;
+    if (!(Number(i.matricula) > 0) || !comprobanteATiempo_(i.id, hasta)) return;
+    actualizar_('Inscripciones', i._fila, { total: Number(i.total) - dif, sena: Number(i.sena) - dif, etapa: promo.nombre,
+      notas: String(i.notas) + ' · Se respetó la promo: pagó a tiempo' });
+    cambios.push(i.chico + ': vuelve a la promo (−' + pesos_(dif) + ')');
+  });
+  filas_('Inscripciones').forEach(i => recalcularInsc_(i.id));
+  guardarConfig_('promoRespetada', hoy_(), 'Día en que se corrigieron las familias que pagaron la promo a tiempo');
+  if (cambios.length) avisarAdmin_('aldea', '✅ Corrección de la promo · ' + cambios.length + ' cambios', '<p>' + cambios.map(esc_).join('<br>') + '</p>');
+  Logger.log(cambios.join('\n'));
+  return cambios;
 }
 
 /** "La seña congela tu precio": inscripciones de preventa que no señaron a tiempo pasan al precio regular. */
@@ -1831,6 +1869,7 @@ function pasarAPrecioRegular_(hoy) {
     if (i.estado === 'Cancelada' || esEvento_(i) || !Number(i.totalRegular)) return;
     const et = (CONFIG.sedes[i.sede] ? CONFIG.sedes[i.sede].precios.etapas : []).filter(e => e.hasta && e.nombre === i.etapa)[0];
     if (!et || hoy <= et.hasta || (Number(i.pagado) || 0) >= (Number(i.sena) || 0)) return;
+    if (comprobanteATiempo_(i.id, et.hasta)) return;   // subió el comprobante antes del cierre: se respeta el precio
     actualizar_('Inscripciones', i._fila, { total: Number(i.totalRegular), sena: Number(i.senaRegular), etapa: 'Precio regular',
       notas: (i.notas ? i.notas + ' · ' : '') + 'Pasó a precio regular: no señó antes del ' + fechaCorta_(et.hasta) });
     const r = recalcularInsc_(i.id), f = fams[i.familiaId];
@@ -1915,7 +1954,8 @@ function conRecargo_(efectivo, mp) {
   return Math.round(efectivo * f / 100) * 100;
 }
 /** Cuánto descuenta del saldo (en pesos de efectivo) un pago hecho por ese medio. */
-function acreditaDe_(monto, medio, saldo) {
+function acreditaDe_(monto, medio, saldo, fecha) {
+  if (fecha && CONFIG.recargoDesde && String(fecha).slice(0, 10) < CONFIG.recargoDesde) return Math.round(saldo > 0 && Math.abs(monto - saldo) <= 300 ? saldo : monto);
   const f = /transfer/i.test(medio) ? 1 + recargoPct_() / 100 : /mercado/i.test(medio) ? (1 + recargoPct_() / 100) * (1 + (CONFIG.mercadoPagoRecargoPct || 0) / 100) : 1;
   let base = monto / f;
   if (saldo > 0 && Math.abs(base - saldo) <= 300) base = saldo;   // redondeos: si pagó "todo", queda en cero
@@ -2182,7 +2222,8 @@ function accGuardarMP_(d, sesion) {
 function tareaDiaria() {
   const hoy = hoy_();
   if (!config_().preciosActualizados) try { actualizarPreciosNuevos(false); } catch (e) { Logger.log(e); }
-  if (!config_().sala23) try { moverASala23(); } catch (e) { Logger.log(e); }   // sala de 2 y 3: una sola vez   // valores nuevos del 17/11: una sola vez
+  if (!config_().sala23) try { moverASala23(); } catch (e) { Logger.log(e); }
+  if (!config_().promoRespetada) try { respetarPromoPagadaATiempo(); } catch (e) { Logger.log(e); }   // corrección del 1/12: una sola vez   // sala de 2 y 3: una sola vez   // valores nuevos del 17/11: una sola vez
   const fams = {}; filas_('Familias').forEach(f => { fams[f.id] = f; });
   const todas = filas_('Inscripciones').filter(i => i.estado !== 'Cancelada');
   const ultimoDia = {};
