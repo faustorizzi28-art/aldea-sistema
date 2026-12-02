@@ -1459,6 +1459,7 @@ function accRegistrarPago_(d, sesion) {
     const medio = limpio_(d.medio) || (soloTransferencia_() ? 'Transferencia' : 'Efectivo');
     agregar_('Pagos', { id: uid_(), fecha: d.fecha || hoy_(), inscripcionId: i.id, familiaId: i.familiaId, chico: i.chico, sede: i.sede, monto,
       medio, nota: limpio_(d.nota), cargadoPor: sesion.s, acredita: acreditaDe_(monto, medio, (Number(i.total) || 0) - (Number(i.pagado) || 0), d.fecha || hoy_()) });
+    if (String(d.fecha || '') && String(d.fecha).slice(0, 10) <= '2026-11-30' && i.etapa === 'Precio regular') respetarPromoPagadaATiempo(true);   // pagó dentro de la promo
     const r = recalcularInsc_(i.id);
     if (d.avisar) avisoPagoFamilia_(i, monto, r);
     return r;
@@ -1819,6 +1820,7 @@ function accRevisarComprobante_(d, sesion) {
     agregar_('Pagos', { id: uid_(), fecha: hoy_(), inscripcionId: i.id, familiaId: i.familiaId, chico: i.chico, sede: i.sede, monto,
       medio: 'Transferencia', nota: 'Comprobante ' + c.id, cargadoPor: sesion.s, acredita: acreditaDe_(monto, 'Transferencia', (Number(i.total) || 0) - (Number(i.pagado) || 0), iso_(c.fecha)) });
     actualizar_('Comprobantes', c._fila, { estado: 'Aprobado', revisadoPor: sesion.s, monto });
+    if (iso_(c.fecha) <= '2026-11-30' && i.etapa === 'Precio regular') respetarPromoPagadaATiempo(true);   // lo subió dentro de la promo
     const r = recalcularInsc_(i.id);
     avisoPagoFamilia_(i, monto, r);
     return { estado: 'Aprobado', saldo: r.saldo };
@@ -1836,7 +1838,7 @@ function comprobanteATiempo_(inscId, hasta) {
  * a precio regular, les vuelve el precio de la promo (inscripción $35.000) y sus transferencias de antes del 1/12
  * se acreditan sin recargo. Corre sola una vez en el aviso diario; también se puede correr desde el editor.
  */
-function respetarPromoPagadaATiempo() {
+function respetarPromoPagadaATiempo(silencioso) {
   const hasta = '2026-11-30', cambios = [];
   const etapas = CONFIG.sedes.aldea.precios.etapas, promo = etapas.filter(e => e.id === 'promo')[0], reg = etapas[etapas.length - 1];
   const dif = (reg.inscripcion || 0) - (promo.inscripcion || 0);
@@ -1856,8 +1858,8 @@ function respetarPromoPagadaATiempo() {
     cambios.push(i.chico + ': vuelve a la promo (−' + pesos_(dif) + ')');
   });
   filas_('Inscripciones').forEach(i => recalcularInsc_(i.id));
-  guardarConfig_('promoRespetada', hoy_(), 'Día en que se corrigieron las familias que pagaron la promo a tiempo');
-  if (cambios.length) avisarAdmin_('aldea', '✅ Corrección de la promo · ' + cambios.length + ' cambios', '<p>' + cambios.map(esc_).join('<br>') + '</p>');
+  guardarConfig_('promoRespetada', hoy_(), 'Última corrección de familias que pagaron la promo a tiempo');
+  if (cambios.length && !silencioso) avisarAdmin_('aldea', '✅ Corrección de la promo · ' + cambios.length + ' cambios', '<p>' + cambios.map(esc_).join('<br>') + '</p>');
   Logger.log(cambios.join('\n'));
   return cambios;
 }
@@ -2223,7 +2225,7 @@ function tareaDiaria() {
   const hoy = hoy_();
   if (!config_().preciosActualizados) try { actualizarPreciosNuevos(false); } catch (e) { Logger.log(e); }
   if (!config_().sala23) try { moverASala23(); } catch (e) { Logger.log(e); }
-  if (!config_().promoRespetada) try { respetarPromoPagadaATiempo(); } catch (e) { Logger.log(e); }   // corrección del 1/12: una sola vez   // sala de 2 y 3: una sola vez   // valores nuevos del 17/11: una sola vez
+  if (hoy <= '2026-12-31') try { respetarPromoPagadaATiempo(); } catch (e) { Logger.log(e); }   // corrección de la promo: revisa todos los días de diciembre
   const fams = {}; filas_('Familias').forEach(f => { fams[f.id] = f; });
   const todas = filas_('Inscripciones').filter(i => i.estado !== 'Cancelada');
   const ultimoDia = {};
