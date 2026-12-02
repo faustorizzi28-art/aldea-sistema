@@ -5,6 +5,8 @@ import { ALTO, ANCHO, FPS } from "./marca";
 import ejemplo from "../guiones/ejemplo-karate.json";
 import { GuionHablado, VideoHablado, duracionHablado } from "./VideoHablado";
 import hablado from "../guiones/hablado-2026-10-12.json";
+import { GuionPromo, PromoAldea, duracionPromo } from "./PromoAldea";
+import promo from "../guiones/aldea-temporada.json";
 
 // Acá se "registran" los videos. Cada <Composition> aparece en el Estudio.
 export const RemotionRoot: React.FC = () => {
@@ -31,6 +33,17 @@ export const RemotionRoot: React.FC = () => {
       durationInFrames={duracionHablado(hablado as GuionHablado)}
       defaultProps={hablado as GuionHablado}
       calculateMetadata={({ props }) => ({ durationInFrames: duracionHablado(props) })}
+    />
+    {/* Promo de la Escuela de Verano de Aldea: varias tomas habladas */}
+    <Composition
+      id="PromoAldea"
+      component={PromoAldea}
+      width={ANCHO}
+      height={ALTO}
+      fps={FPS}
+      durationInFrames={duracionPromo(promo as GuionPromo)}
+      defaultProps={promo as GuionPromo}
+      calculateMetadata={({ props }) => ({ durationInFrames: duracionPromo(props) })}
     />
     </>
   );

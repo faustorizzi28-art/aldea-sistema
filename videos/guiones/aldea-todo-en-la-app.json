@@ -1,0 +1,236 @@
+{
+ "titulo": "Vos lo ves todo · Aldea",
+ "gancho": "TU HIJO EN ALDEA Y VOS LO VES TODO",
+ "tomas": [
+  {
+   "video": "aldea-5122.mp4",
+   "desde": 1.2,
+   "hasta": 2.48
+  },
+  {
+   "video": "aldea-5127.mp4",
+   "desde": 1.04,
+   "hasta": 3.14
+  },
+  {
+   "video": "aldea-5127.mp4",
+   "desde": 3.31,
+   "hasta": 12.66
+  },
+  {
+   "video": "aldea-5127.mp4",
+   "desde": 12.93,
+   "hasta": 14.7
+  },
+  {
+   "video": "aldea-5129.mp4",
+   "desde": 1.28,
+   "hasta": 9.02
+  },
+  {
+   "video": "aldea-5126.mp4",
+   "desde": 3.82,
+   "hasta": 6.82
+  },
+  {
+   "video": "aldea-5125.mp4",
+   "desde": 5.7,
+   "hasta": 9.2
+  },
+  {
+   "video": "aldea-5121.mp4",
+   "desde": 1.32,
+   "hasta": 3.48
+  }
+ ],
+ "subtitulos": [
+  {
+   "texto": "¡Comienza la temporada!",
+   "inicio": 0.08,
+   "fin": 1.31,
+   "destacar": "temporada"
+  },
+  {
+   "texto": "Tenemos un sistema",
+   "inicio": 1.36,
+   "fin": 2.26,
+   "destacar": "sistema"
+  },
+  {
+   "texto": "de asistencia",
+   "inicio": 2.26,
+   "fin": 4.01,
+   "destacar": "asistencia"
+  },
+  {
+   "texto": "seguimiento de pagos",
+   "inicio": 4.01,
+   "fin": 5.55,
+   "destacar": "pagos"
+  },
+  {
+   "texto": "y demás",
+   "inicio": 5.55,
+   "fin": 5.97
+  },
+  {
+   "texto": "en nuestro sitio web",
+   "inicio": 5.97,
+   "fin": 7.65,
+   "destacar": "web"
+  },
+  {
+   "texto": "Entrá desde ahí",
+   "inicio": 7.7,
+   "fin": 9.03
+  },
+  {
+   "texto": "te inscribís",
+   "inicio": 9.03,
+   "fin": 9.77,
+   "destacar": "inscribís"
+  },
+  {
+   "texto": "y ves las novedades",
+   "inicio": 9.77,
+   "fin": 11.41,
+   "destacar": "novedades"
+  },
+  {
+   "texto": "Subimos fotos",
+   "inicio": 11.41,
+   "fin": 12.76,
+   "destacar": "fotos"
+  },
+  {
+   "texto": "ves el profe",
+   "inicio": 12.81,
+   "fin": 13.88,
+   "destacar": "profe"
+  },
+  {
+   "texto": "que está a cargo",
+   "inicio": 13.88,
+   "fin": 14.58
+  },
+  {
+   "texto": "También quería contarte",
+   "inicio": 14.58,
+   "fin": 16.18
+  },
+  {
+   "texto": "que si te quedás",
+   "inicio": 16.18,
+   "fin": 17.26
+  },
+  {
+   "texto": "a jornada completa",
+   "inicio": 17.26,
+   "fin": 19.26,
+   "destacar": "completa"
+  },
+  {
+   "texto": "tu hijo puede",
+   "inicio": 19.26,
+   "fin": 20.66,
+   "destacar": "hijo"
+  },
+  {
+   "texto": "adquirir el menú",
+   "inicio": 20.66,
+   "fin": 21.7,
+   "destacar": "menú"
+  },
+  {
+   "texto": "de Aldea",
+   "inicio": 21.7,
+   "fin": 22.27
+  },
+  {
+   "texto": "Horarios",
+   "inicio": 22.32,
+   "fin": 23.72,
+   "destacar": "horarios"
+  },
+  {
+   "texto": "por la mañana",
+   "inicio": 23.72,
+   "fin": 24.42,
+   "destacar": "mañana"
+  },
+  {
+   "texto": "y por la tarde",
+   "inicio": 24.42,
+   "fin": 25.27,
+   "destacar": "tarde"
+  },
+  {
+   "texto": "Te invitamos",
+   "inicio": 25.32,
+   "fin": 26.1
+  },
+  {
+   "texto": "a inscribirte",
+   "inicio": 26.1,
+   "fin": 27.01,
+   "destacar": "inscribirte"
+  },
+  {
+   "texto": "Hablanos",
+   "inicio": 27.06,
+   "fin": 27.66
+  },
+  {
+   "texto": "y guardá tu lugar",
+   "inicio": 27.66,
+   "fin": 28.77,
+   "destacar": "lugar"
+  },
+  {
+   "texto": "Asegurá tu lugar",
+   "inicio": 28.82,
+   "fin": 29.62,
+   "destacar": "lugar"
+  },
+  {
+   "texto": "en la escuelita",
+   "inicio": 29.62,
+   "fin": 30.24
+  },
+  {
+   "texto": "de verano",
+   "inicio": 30.24,
+   "fin": 30.88,
+   "destacar": "verano"
+  }
+ ],
+ "fotos": [
+  {
+   "foto": "clase-chicos.jpg",
+   "inicio": 11.36,
+   "fin": 12.76
+  },
+  {
+   "foto": "cantina-tarde.jpg",
+   "inicio": 21.15,
+   "fin": 22.27
+  },
+  {
+   "foto": "pileta-verano.jpg",
+   "inicio": 23.67,
+   "fin": 24.57
+  }
+ ],
+ "cierre": {
+  "titulo": "ESCUELA DE VERANO",
+  "subtitulo": "2026-27",
+  "datos": [
+   "Desde el 14 de diciembre",
+   "De 2 a 13 años",
+   "Pileta todos los días"
+  ],
+  "cta": "¡Inscribite! Link en la bio"
+ },
+ "musica": "ritmo-entreno.mp3",
+ "volumenMusica": 0.07
+}
