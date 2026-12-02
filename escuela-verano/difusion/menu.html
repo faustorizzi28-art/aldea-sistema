@@ -1,0 +1,48 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
+@font-face{font-family:'Lilita One';src:url(fonts/fontsource-lilita-one-5.3.0/files/lilita-one-latin-400-normal.woff2) format('woff2');}
+@font-face{font-family:'Archivo';font-weight:700;src:url(fonts/fontsource-archivo-5.3.0/files/archivo-latin-700-normal.woff2) format('woff2');}
+@font-face{font-family:'Archivo';font-weight:800;src:url(fonts/fontsource-archivo-5.3.0/files/archivo-latin-800-normal.woff2) format('woff2');}
+:root{--marino:#16306A;--amarillo:#F2CA11;--coral:#FF6B5B}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1080px;height:1920px;overflow:hidden;font-family:'Archivo';color:var(--marino);background:radial-gradient(circle at 50% 25%,#FFE27A 0,#F2CA11 55%,#E0AE00 100%);position:relative}
+.ondas{position:absolute;inset:0;background:repeating-radial-gradient(circle at 50% 25%,rgba(255,255,255,.12) 0 40px,transparent 40px 80px)}
+.agua{position:absolute;left:0;right:0;bottom:0;height:280px;background:#16306A}
+.agua::before{content:"";position:absolute;left:-40px;right:-40px;top:-60px;height:120px;background:radial-gradient(ellipse 90px 60px at 90px 60px,#16306A 98%,transparent) repeat-x;background-size:180px 120px}
+.wrap{position:relative;padding:180px 64px 0}
+.top{display:flex;justify-content:space-between;align-items:center}
+.aldea{display:inline-flex;align-items:center;gap:12px;background:#1F8F4E;border:6px solid var(--marino);border-radius:24px;padding:12px 22px 12px 14px;transform:rotate(-3deg);box-shadow:7px 7px 0 var(--marino)}
+.aldea svg{height:60px;width:auto;color:var(--amarillo)}
+.aldea b{display:block;font:42px/0.9 'Lilita One';color:var(--amarillo)}
+.aldea small{display:block;font:19px/1 'Lilita One';color:#fff;letter-spacing:.12em;margin-top:4px}
+.plato{font-size:110px;line-height:1;transform:rotate(8deg)}
+.ceja{margin-top:36px;display:inline-block;background:var(--marino);color:var(--amarillo);font:800 32px 'Archivo';letter-spacing:.18em;text-transform:uppercase;padding:10px 22px;border-radius:12px}
+.titulo{font:132px/0.9 'Lilita One';color:#fff;-webkit-text-stroke:9px var(--marino);paint-order:stroke fill;text-shadow:0 10px 0 var(--marino);margin-top:18px}
+.titulo em{font-style:normal;color:var(--coral)}
+.sub{margin-top:22px;font:800 34px/1.3 'Archivo'}
+.dias{margin-top:34px;display:flex;flex-direction:column;gap:16px}
+.d{display:flex;align-items:center;gap:22px;background:#FBFBF8;border:5px solid var(--marino);border-radius:24px;box-shadow:7px 7px 0 var(--marino);padding:18px 24px}
+.d .dia{flex:0 0 190px;font:46px/1 'Lilita One';color:var(--marino)}
+.d .comida{font:800 33px/1.2 'Archivo';color:#2B3E66}
+.d .e{font-size:54px;flex:0 0 auto}
+.precio{margin-top:28px;display:flex;gap:16px}
+.precio div{flex:1;background:var(--marino);color:#fff;border:5px solid #fff;border-radius:22px;padding:16px 20px;font:800 29px/1.3 'Archivo'}
+.precio b{color:var(--amarillo)}
+.cta{position:absolute;left:60px;right:60px;bottom:150px;text-align:center;font:62px/1 'Lilita One';color:#fff}
+.cta small{display:block;font:800 30px 'Archivo';color:var(--amarillo);margin-top:14px}
+</style></head><body><div class="ondas"></div><div class="agua"></div>
+<div class="wrap">
+<div class="top"><div class="aldea">CARPA<div><b>ALDEA</b><small>DE VALLE</small></div></div><div class="plato">🍽️</div></div>
+<div class="ceja">Escuela de Verano</div>
+<div class="titulo">MENÚ DE<br><em>ALDEA</em></div>
+<div class="sub">Almuerzo para los chicos de jornada completa</div>
+<div class="dias">
+<div class="d"><span class="dia">Lunes</span><span class="e">🧀</span><span class="comida">Fideos coditos con crema y queso</span></div>
+<div class="d"><span class="dia">Martes</span><span class="e">🍗</span><span class="comida">Milanesitas de pollo al horno con puré</span></div>
+<div class="d"><span class="dia">Miércoles</span><span class="e">🍚</span><span class="comida">Nuggets de pollo con arroz blanco</span></div>
+<div class="d"><span class="dia">Jueves</span><span class="e">🥔</span><span class="comida">Tiritas de pollo a la plancha con tortilla de papa</span></div>
+<div class="d"><span class="dia">Viernes</span><span class="e">🥗</span><span class="comida">Bondiola a la plancha con tortilla de verduras</span></div>
+</div>
+<div class="precio"><div><b>$10.000</b> por día</div><div>Se suma al inscribir o se paga <b>el día que se queda</b></div></div>
+</div>
+<div class="cta">¡A recargar energía!<small>Inscripción en el link de la bio</small></div>
+</body></html>

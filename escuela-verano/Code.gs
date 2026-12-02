@@ -123,6 +123,7 @@ const CONFIG = {
         ['Horarios', 'Mañana 9 a 13 h · Tarde 13:30 a 17 h · Completa 9 a 17 h · Pack 8 a 14 h'],
         ['Opcionales', 'Pre-hora 8 a 9 h · Post-hora 13 a 14 h · Almuerzo $10.000/día (jornada completa)'],
         ['Comidas', 'Desayuno y merienda: los traen o los compran en Aldea · Almuerzo $10.000 por día'],
+        ['Menú', 'Lun: fideos coditos con crema y queso · Mar: milanesitas de pollo al horno con puré · Mié: nuggets de pollo con arroz · Jue: tiritas de pollo con tortilla de papa · Vie: bondiola a la plancha con tortilla de verduras'],
         ['Lluvia', 'No se suspende: si llueve hay actividad igual'],
         ['Viernes', 'Día temático con show de GLORIN']
       ],
@@ -157,7 +158,7 @@ const CONFIG = {
         extras: [
           { id: 'prehora',  nombre: 'Pre-hora (8 a 9 h)',   precioSemana: 25000, precioDia: 5000, turnos: ['manana', 'completa'], detalle: '$25.000 por semana' },
           { id: 'posthora', nombre: 'Post-hora (13 a 14 h)', precioSemana: 25000, precioDia: 5000, turnos: ['manana'], detalle: '$25.000 por semana' },
-          { id: 'almuerzo', nombre: 'Almuerzo', precioDia: 10000, turnos: ['completa'], detalle: '$10.000 por día · jornada completa. Desayuno y merienda: los traen o los compran en Aldea' }
+          { id: 'almuerzo', nombre: 'Almuerzo', precioDia: 10000, turnos: ['completa'], detalle: '$10.000 por día · jornada completa. Menú: lun fideos con crema · mar milanesitas con puré · mié nuggets con arroz · jue tiritas de pollo con tortilla de papa · vie bondiola con tortilla de verduras' }
         ],
         descuentoHermanos: [0, 20, 30],   // % por hijo: el 2.º 20%, del 3.º en adelante 30%
         descuentoRenovacion: 0,
