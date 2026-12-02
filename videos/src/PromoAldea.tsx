@@ -96,7 +96,7 @@ const Subtitulos: React.FC<{ lista: SubPromo[] }> = ({ lista }) => {
   if (!actual) return null;
   const pop = spring({ frame: frame - Math.round(actual.inicio * fps), fps, config: { damping: 12, stiffness: 220 } });
   return (
-    <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", paddingTop: 120 }}>
+    <AbsoluteFill style={{ justifyContent: "flex-end", alignItems: "center", paddingBottom: 560 }}>
       <div
         style={{
           transform: `scale(${0.8 + pop * 0.2})`,
