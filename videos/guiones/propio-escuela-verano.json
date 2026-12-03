@@ -261,5 +261,47 @@
    "Pileta todos los días"
   ],
   "cta": "Link en la bio"
- }
+ },
+ "momentos": [
+  {
+   "clip": "broll-festejo.mp4",
+   "inicio": 7.55,
+   "fin": 9.4
+  },
+  {
+   "clip": "broll-pileta.mp4",
+   "inicio": 9.45,
+   "fin": 10.25
+  },
+  {
+   "clip": "broll-juego.mp4",
+   "inicio": 10.25,
+   "fin": 10.85
+  },
+  {
+   "clip": "broll-baile.mp4",
+   "inicio": 10.85,
+   "fin": 11.65
+  },
+  {
+   "clip": "broll-inflable.mp4",
+   "inicio": 12.3,
+   "fin": 14.4
+  },
+  {
+   "clip": "broll-espuma.mp4",
+   "inicio": 30.0,
+   "fin": 31.5
+  },
+  {
+   "clip": "broll-fogon.mp4",
+   "inicio": 39.75,
+   "fin": 41.5
+  },
+  {
+   "clip": "broll-grupo.mp4",
+   "inicio": 42.1,
+   "fin": 43.6
+  }
+ ]
 }

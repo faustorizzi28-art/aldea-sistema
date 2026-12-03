@@ -27,6 +27,7 @@ export type GuionPropio = {
   segundos: number;
   subtitulos: SubPropio[];
   clics?: number[]; // segundos donde suena el clic (cortes)
+  momentos?: { clip: string; inicio: number; fin: number }[]; // flashes de la escuela (videos sin audio)
   arriba?: number; // px desde arriba donde van los subtítulos (por defecto 230)
   flyer?: { titulo: string; subtitulo: string; datos: string[]; cta: string };
 };
@@ -89,6 +90,21 @@ const Subtitulos: React.FC<{ lista: SubPropio[]; arriba: number }> = ({ lista, a
   );
 };
 
+// Momento de la escuela: entra con flash y zoom suave, sale con un corte
+const Momento: React.FC<{ clip: string; largo: number }> = ({ clip, largo }) => {
+  const frame = useCurrentFrame();
+  const zoom = interpolate(frame, [0, largo], [1.12, 1.0]);
+  const flash = interpolate(frame, [0, 4], [0.85, 0], { extrapolateRight: "clamp" });
+  return (
+    <AbsoluteFill style={{ backgroundColor: "black" }}>
+      <AbsoluteFill style={{ transform: `scale(${zoom})` }}>
+        <OffthreadVideo src={staticFile(`clips/${clip}`)} muted />
+      </AbsoluteFill>
+      <AbsoluteFill style={{ backgroundColor: "white", opacity: flash }} />
+    </AbsoluteFill>
+  );
+};
+
 // Placa final: flyer grande que entra de golpe (escala, temblor y flash)
 const Flyer: React.FC<{ f: NonNullable<GuionPropio["flyer"]> }> = ({ f }) => {
   const frame = useCurrentFrame();
@@ -132,6 +148,15 @@ export const VideoPropio: React.FC<GuionPropio> = (g) => {
     <AbsoluteFill style={{ backgroundColor: "black" }}>
       <Sequence durationInFrames={fin}>
         <OffthreadVideo src={staticFile(`clips/${g.video}`)} />
+        {(g.momentos ?? []).map((m, i) => {
+          const largo = Math.round((m.fin - m.inicio) * FPS);
+          return (
+            <Sequence key={"m" + i} from={Math.round(m.inicio * FPS)} durationInFrames={largo}>
+              <Momento clip={m.clip} largo={largo} />
+              <Audio src={staticFile("sonidos/click.mp3")} volume={0.45} />
+            </Sequence>
+          );
+        })}
         <Subtitulos lista={g.subtitulos} arriba={g.arriba ?? 230} />
       </Sequence>
       {(g.clics ?? []).map((t, i) => (
