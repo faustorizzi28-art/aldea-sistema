@@ -2,6 +2,7 @@ import React from "react";
 import {
   AbsoluteFill,
   Audio,
+  Img,
   OffthreadVideo,
   Sequence,
   continueRender,
@@ -28,6 +29,8 @@ export type GuionPropio = {
   subtitulos: SubPropio[];
   clics?: number[]; // segundos donde suena el clic (cortes)
   momentos?: { clip: string; inicio: number; fin: number }[]; // flashes de la escuela (videos sin audio)
+  web?: { inicio: number; fin: number; portada: string; pantallas: string[] }; // paneo de la página en un celular
+  transiciones?: { t: number; tipo: "zoom" | "barrido" | "giro" | "glitch" | "destello" }[]; // efectos llamativos en cortes
   arriba?: number; // px desde arriba donde van los subtítulos (por defecto 230)
   flyer?: { titulo: string; subtitulo: string; datos: string[]; cta: string };
 };
@@ -105,6 +108,41 @@ const Momento: React.FC<{ clip: string; largo: number }> = ({ clip, largo }) => 
   );
 };
 
+// Paneo de la página web dentro de un celular
+const PANT_W = 620, PANT_H = Math.round(620 * 844 / 390);
+const PaneoWeb: React.FC<{ w: NonNullable<GuionPropio["web"]>; largo: number }> = ({ w, largo }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const entra = spring({ frame, fps, config: { damping: 15, stiffness: 140 } });
+  const sale = interpolate(frame, [largo - 6, largo], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const tramos = 1 + w.pantallas.length;
+  const porTramo = largo / (tramos + 0.6);
+  const tPortada = porTramo * 1.6; // la portada dura un poco más (se va bajando)
+  const idx = frame < tPortada ? 0 : Math.min(tramos - 1, 1 + Math.floor((frame - tPortada) / porTramo));
+  const inicioTramo = idx === 0 ? 0 : tPortada + (idx - 1) * porTramo;
+  const local = frame - inicioTramo;
+  const desliza = idx === 0 ? 0 : interpolate(local, [0, 7], [1, 0], { extrapolateRight: "clamp" });
+  const bajar = interpolate(frame, [8, tPortada - 4], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  return (
+    <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 35%, #46A8EA 0%, ${A.azul} 55%, #165FA3 100%)`, opacity: 1 - sale }}>
+      <AbsoluteFill style={{ background: "repeating-radial-gradient(circle at 50% 35%, rgba(255,255,255,0.07) 0 40px, transparent 40px 80px)" }} />
+      <div style={{ position: "absolute", left: (1080 - PANT_W - 36) / 2, top: 470 + (1 - entra) * 900, width: PANT_W + 36, height: PANT_H + 36, background: "#0B0B0B", borderRadius: 70, padding: 18, boxShadow: "0 30px 80px rgba(0,0,0,0.45)" }}>
+        <div style={{ width: PANT_W, height: PANT_H, borderRadius: 54, overflow: "hidden", position: "relative", background: "white" }}>
+          {idx === 0 ? (
+            <Img src={staticFile(`clips/${w.portada}`)} style={{ width: PANT_W, position: "absolute", top: 0, transform: `translateY(${-bajar * 0.42}%)` }} />
+          ) : (
+            <>
+              {idx > 1 && <Img src={staticFile(`clips/${w.pantallas[idx - 2]}`)} style={{ width: PANT_W, height: PANT_H, position: "absolute", transform: `translateX(${-(1 - desliza) * 100}%)` }} />}
+              {idx === 1 && desliza > 0 && <Img src={staticFile(`clips/${w.portada}`)} style={{ width: PANT_W, position: "absolute", top: 0, transform: `translateX(${-(1 - desliza) * 100}%) translateY(-42%)` }} />}
+              <Img src={staticFile(`clips/${w.pantallas[idx - 1]}`)} style={{ width: PANT_W, height: PANT_H, position: "absolute", transform: `translateX(${desliza * 100}%)` }} />
+            </>
+          )}
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
 // Placa final: flyer grande que entra de golpe (escala, temblor y flash)
 const Flyer: React.FC<{ f: NonNullable<GuionPropio["flyer"]> }> = ({ f }) => {
   const frame = useCurrentFrame();
@@ -142,11 +180,42 @@ const Flyer: React.FC<{ f: NonNullable<GuionPropio["flyer"]> }> = ({ f }) => {
   );
 };
 
+// Efecto de transición sobre la imagen, según qué tan cerca estamos de un corte (d = cuadros desde el corte)
+const efecto = (tipo: string, d: number): { estilo: React.CSSProperties; capa?: React.ReactNode } => {
+  const R = 7; // cuadros antes y después del corte
+  if (Math.abs(d) > R) return { estilo: {} };
+  const x = 1 - Math.abs(d) / R; // 0 lejos, 1 en el corte
+  const lado = d < 0 ? -1 : 1;
+  if (tipo === "zoom") return { estilo: { transform: `scale(${1 + x * 0.45})`, filter: `blur(${x * 10}px)` } };
+  if (tipo === "barrido") return { estilo: { transform: `translateX(${lado * -x * 70}%)`, filter: `blur(${x * 22}px)` } };
+  if (tipo === "giro") return { estilo: { transform: `rotate(${lado * x * 18}deg) scale(${1 + x * 0.5})`, filter: `blur(${x * 8}px)` } };
+  if (tipo === "glitch") {
+    const j = Math.sin(d * 12.9) * 40 * x;
+    return {
+      estilo: { transform: `translateX(${j}px) skewX(${x * 8 * Math.sign(j || 1)}deg)`, filter: `contrast(${1 + x}) saturate(${1 + x * 2}) hue-rotate(${x * 90}deg)` },
+      capa: (
+        <AbsoluteFill style={{ opacity: x * 0.85, mixBlendMode: "screen" }}>
+          {[0.18, 0.41, 0.63, 0.82].map((y, i) => (
+            <div key={i} style={{ position: "absolute", left: 0, right: 0, top: `${(y * 100 + d * 3) % 100}%`, height: 26 + i * 10, background: ["#FF2D55", "#00E5FF", "#F2CA11", "#7CE07A"][i], transform: `translateX(${(i % 2 ? 1 : -1) * j * 3}px)` }} />
+          ))}
+        </AbsoluteFill>
+      ),
+    };
+  }
+  if (tipo === "destello")
+    return { estilo: { transform: `scale(${1 + x * 0.25})` }, capa: <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 45%, #FFF7C2 0%, #F2CA11 45%, #FF6B5B 100%)", opacity: x * 0.95 }} /> };
+  return { estilo: {} };
+};
+
 export const VideoPropio: React.FC<GuionPropio> = (g) => {
+  const frame = useCurrentFrame();
   const fin = Math.round(g.segundos * FPS);
+  const cerca = (g.transiciones ?? []).map((tr) => ({ ...tr, d: frame - Math.round(tr.t * FPS) })).sort((a, b) => Math.abs(a.d) - Math.abs(b.d))[0];
+  const fx = cerca && frame < fin ? efecto(cerca.tipo, cerca.d) : { estilo: {} as React.CSSProperties };
   return (
     <AbsoluteFill style={{ backgroundColor: "black" }}>
       <Sequence durationInFrames={fin}>
+       <AbsoluteFill style={fx.estilo}>
         <OffthreadVideo src={staticFile(`clips/${g.video}`)} />
         {(g.momentos ?? []).map((m, i) => {
           const largo = Math.round((m.fin - m.inicio) * FPS);
@@ -157,9 +226,22 @@ export const VideoPropio: React.FC<GuionPropio> = (g) => {
             </Sequence>
           );
         })}
+        {g.web && (
+          <Sequence from={Math.round(g.web.inicio * FPS)} durationInFrames={Math.round((g.web.fin - g.web.inicio) * FPS)}>
+            <PaneoWeb w={g.web} largo={Math.round((g.web.fin - g.web.inicio) * FPS)} />
+            <Audio src={staticFile("sonidos/whoosh.mp3")} volume={0.3} />
+          </Sequence>
+        )}
+       </AbsoluteFill>
+        {fx.capa}
+        {(g.transiciones ?? []).map((tr, i) => (
+          <Sequence key={"t" + i} from={Math.max(0, Math.round(tr.t * FPS) - 5)} durationInFrames={20}>
+            <Audio src={staticFile("sonidos/whoosh.mp3")} volume={0.4} />
+          </Sequence>
+        ))}
         <Subtitulos lista={g.subtitulos} arriba={g.arriba ?? 230} />
       </Sequence>
-      {(g.clics ?? []).map((t, i) => (
+      {(g.clics ?? []).filter((t) => ![...(g.momentos ?? []).map((m) => m.inicio), ...(g.web ? [g.web.inicio] : []), ...(g.transiciones ?? []).map((x) => x.t)].some((x) => Math.abs(x - t) < 0.6)).map((t, i) => (
         <Sequence key={i} from={Math.max(0, Math.round(t * FPS) - 1)} durationInFrames={10}>
           <Audio src={staticFile("sonidos/click.mp3")} volume={0.55} />
         </Sequence>

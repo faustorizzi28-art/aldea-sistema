@@ -265,8 +265,8 @@
  "momentos": [
   {
    "clip": "broll-festejo.mp4",
-   "inicio": 7.55,
-   "fin": 9.4
+   "inicio": 7.2,
+   "fin": 9.45
   },
   {
    "clip": "broll-pileta.mp4",
@@ -295,13 +295,45 @@
   },
   {
    "clip": "broll-fogon.mp4",
-   "inicio": 39.75,
-   "fin": 41.5
+   "inicio": 39.55,
+   "fin": 41.55
   },
   {
    "clip": "broll-grupo.mp4",
-   "inicio": 42.1,
-   "fin": 43.6
+   "inicio": 41.55,
+   "fin": 43.55
+  }
+ ],
+ "web": {
+  "inicio": 20.05,
+  "fin": 29.95,
+  "portada": "web-inicio.png",
+  "pantallas": [
+   "web-insc-a.png",
+   "web-insc-b.png",
+   "web-insc-c.png"
+  ]
+ },
+ "transiciones": [
+  {
+   "t": 2.4,
+   "tipo": "zoom"
+  },
+  {
+   "t": 14.87,
+   "tipo": "barrido"
+  },
+  {
+   "t": 32.9,
+   "tipo": "giro"
+  },
+  {
+   "t": 37.0,
+   "tipo": "glitch"
+  },
+  {
+   "t": 43.55,
+   "tipo": "destello"
   }
  ]
 }
