@@ -1,0 +1,265 @@
+{
+ "titulo": "Video propio · Escuela de Verano",
+ "video": "propio-voz.mp4",
+ "segundos": 45.9,
+ "arriba": 300,
+ "subtitulos": [
+  {
+   "texto": "Asegurá tu lugar",
+   "inicio": 0.0,
+   "fin": 1.2,
+   "destacar": "lugar"
+  },
+  {
+   "texto": "en la escuela de verano",
+   "inicio": 1.2,
+   "fin": 2.6,
+   "destacar": "verano"
+  },
+  {
+   "texto": "¡Comienza la temporada",
+   "inicio": 2.6,
+   "fin": 3.9,
+   "destacar": "temporada"
+  },
+  {
+   "texto": "2026 · 2027",
+   "inicio": 3.9,
+   "fin": 5.26
+  },
+  {
+   "texto": "de Aldea!",
+   "inicio": 5.26,
+   "fin": 7.08,
+   "destacar": "aldea"
+  },
+  {
+   "texto": "Esta temporada",
+   "inicio": 7.54,
+   "fin": 8.22
+  },
+  {
+   "texto": "se viene con toda",
+   "inicio": 8.22,
+   "fin": 9.52,
+   "destacar": "toda"
+  },
+  {
+   "texto": "Pileta",
+   "inicio": 9.52,
+   "fin": 10.3,
+   "destacar": "pileta"
+  },
+  {
+   "texto": "juego",
+   "inicio": 10.3,
+   "fin": 10.88,
+   "destacar": "juego"
+  },
+  {
+   "texto": "recreación",
+   "inicio": 10.88,
+   "fin": 11.7
+  },
+  {
+   "texto": "y para los días",
+   "inicio": 11.7,
+   "fin": 12.28
+  },
+  {
+   "texto": "de lluvia",
+   "inicio": 12.28,
+   "fin": 12.92,
+   "destacar": "lluvia"
+  },
+  {
+   "texto": "una propuesta",
+   "inicio": 12.92,
+   "fin": 14.16
+  },
+  {
+   "texto": "¡increíble!",
+   "inicio": 14.16,
+   "fin": 14.9,
+   "destacar": "increíble"
+  },
+  {
+   "texto": "El 14 de diciembre",
+   "inicio": 14.9,
+   "fin": 15.94,
+   "destacar": "14"
+  },
+  {
+   "texto": "¡arrancamos!",
+   "inicio": 15.94,
+   "fin": 16.9
+  },
+  {
+   "texto": "Horarios",
+   "inicio": 16.9,
+   "fin": 18.16,
+   "destacar": "horarios"
+  },
+  {
+   "texto": "por la mañana",
+   "inicio": 18.16,
+   "fin": 18.9,
+   "destacar": "mañana"
+  },
+  {
+   "texto": "y por la tarde",
+   "inicio": 18.9,
+   "fin": 20.06,
+   "destacar": "tarde"
+  },
+  {
+   "texto": "Tenemos un sistema",
+   "inicio": 20.06,
+   "fin": 21.04,
+   "destacar": "sistema"
+  },
+  {
+   "texto": "de asistencia",
+   "inicio": 21.04,
+   "fin": 23.22,
+   "destacar": "asistencia"
+  },
+  {
+   "texto": "seguimiento de pagos",
+   "inicio": 23.22,
+   "fin": 24.46,
+   "destacar": "pagos"
+  },
+  {
+   "texto": "y demás",
+   "inicio": 24.46,
+   "fin": 24.94
+  },
+  {
+   "texto": "en nuestro sitio web",
+   "inicio": 24.94,
+   "fin": 26.82,
+   "destacar": "web"
+  },
+  {
+   "texto": "Entrá desde ahí",
+   "inicio": 26.82,
+   "fin": 28.0
+  },
+  {
+   "texto": "te inscribís",
+   "inicio": 28.0,
+   "fin": 28.76,
+   "destacar": "inscribís"
+  },
+  {
+   "texto": "y ves las novedades",
+   "inicio": 28.76,
+   "fin": 30.04,
+   "destacar": "novedades"
+  },
+  {
+   "texto": "Subimos fotos",
+   "inicio": 30.04,
+   "fin": 31.24,
+   "destacar": "fotos"
+  },
+  {
+   "texto": "ves el profe",
+   "inicio": 31.24,
+   "fin": 31.96,
+   "destacar": "profe"
+  },
+  {
+   "texto": "que está a cargo",
+   "inicio": 31.96,
+   "fin": 32.9
+  },
+  {
+   "texto": "También te cuento",
+   "inicio": 32.9,
+   "fin": 33.84
+  },
+  {
+   "texto": "jornada completa",
+   "inicio": 33.84,
+   "fin": 35.62,
+   "destacar": "completa"
+  },
+  {
+   "texto": "de la mañana a la tarde",
+   "inicio": 35.62,
+   "fin": 37.1
+  },
+  {
+   "texto": "Tu hijo puede",
+   "inicio": 37.1,
+   "fin": 38.02,
+   "destacar": "hijo"
+  },
+  {
+   "texto": "adquirir el menú",
+   "inicio": 38.02,
+   "fin": 39.08,
+   "destacar": "menú"
+  },
+  {
+   "texto": "de Aldea",
+   "inicio": 39.08,
+   "fin": 39.76
+  },
+  {
+   "texto": "Tenemos un montón",
+   "inicio": 39.76,
+   "fin": 40.76,
+   "destacar": "montón"
+  },
+  {
+   "texto": "de cosas nuevas",
+   "inicio": 40.76,
+   "fin": 41.82,
+   "destacar": "nuevas"
+  },
+  {
+   "texto": "Te invitamos",
+   "inicio": 41.82,
+   "fin": 42.58
+  },
+  {
+   "texto": "a inscribirte",
+   "inicio": 42.58,
+   "fin": 43.58,
+   "destacar": "inscribirte"
+  },
+  {
+   "texto": "hablanos",
+   "inicio": 43.58,
+   "fin": 44.1
+  },
+  {
+   "texto": "y guardá tu lugar",
+   "inicio": 44.1,
+   "fin": 45.24,
+   "destacar": "lugar"
+  }
+ ],
+ "clics": [
+  2.4,
+  7.23,
+  14.87,
+  20.07,
+  32.9,
+  37.0,
+  39.63
+ ],
+ "flyer": {
+  "titulo": "ESCUELA DE VERANO",
+  "subtitulo": "2026-27 · ¡Inscribite!",
+  "datos": [
+   "Desde el 14 de diciembre",
+   "De 2 a 13 años",
+   "Pileta todos los días"
+  ],
+  "cta": "Link en la bio"
+ }
+}

@@ -7,6 +7,8 @@ import { GuionHablado, VideoHablado, duracionHablado } from "./VideoHablado";
 import hablado from "../guiones/hablado-2026-10-12.json";
 import { GuionPromo, PromoAldea, duracionPromo } from "./PromoAldea";
 import promo from "../guiones/aldea-temporada.json";
+import { GuionPropio, VideoPropio, duracionPropio } from "./VideoPropio";
+import propio from "../guiones/propio-escuela-verano.json";
 
 // Acá se "registran" los videos. Cada <Composition> aparece en el Estudio.
 export const RemotionRoot: React.FC = () => {
@@ -44,6 +46,17 @@ export const RemotionRoot: React.FC = () => {
       durationInFrames={duracionPromo(promo as GuionPromo)}
       defaultProps={promo as GuionPromo}
       calculateMetadata={({ props }) => ({ durationInFrames: duracionPromo(props) })}
+    />
+    {/* Video ya editado por Fausto: subtítulos arriba, clics y flyer final */}
+    <Composition
+      id="VideoPropio"
+      component={VideoPropio}
+      width={ANCHO}
+      height={ALTO}
+      fps={FPS}
+      durationInFrames={duracionPropio(propio as GuionPropio)}
+      defaultProps={propio as GuionPropio}
+      calculateMetadata={({ props }) => ({ durationInFrames: duracionPropio(props) })}
     />
     </>
   );
