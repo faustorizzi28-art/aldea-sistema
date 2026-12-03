@@ -1,0 +1,28 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
+@font-face{font-family:'Lilita One';src:url(fonts/fontsource-lilita-one-5.3.0/files/lilita-one-latin-400-normal.woff2) format('woff2');}
+@font-face{font-family:'Archivo';font-weight:800;src:url(fonts/fontsource-archivo-5.3.0/files/archivo-latin-800-normal.woff2) format('woff2');}
+@font-face{font-family:'Archivo';font-weight:900;src:url(fonts/fontsource-archivo-5.3.0/files/archivo-latin-900-normal.woff2) format('woff2');}
+:root{--marino:#16306A;--amarillo:#F2CA11;--coral:#FF6B5B}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1920px;overflow:hidden;position:relative;font-family:'Archivo';background:#000}
+.foto{position:absolute;inset:0;background:url(portada-foto.jpg) center/cover}
+.sombra{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,30,70,.85) 0%,rgba(10,30,70,.35) 28%,rgba(0,0,0,0) 42%,rgba(0,0,0,0) 58%,rgba(10,30,70,.55) 72%,rgba(10,30,70,.92) 100%)}
+.aldea{position:absolute;top:250px;left:50%;transform:translateX(-50%) rotate(-3deg);display:inline-flex;align-items:center;gap:12px;background:#1F8F4E;border:6px solid var(--marino);border-radius:24px;padding:10px 22px 10px 14px;box-shadow:7px 7px 0 var(--marino)}
+.aldea svg{height:56px;width:auto;color:var(--amarillo)}
+.aldea b{display:block;font:40px/0.9 'Lilita One';color:var(--amarillo)}
+.aldea small{display:block;font:18px/1 'Lilita One';color:#fff;letter-spacing:.12em;margin-top:4px}
+.titulo{position:absolute;top:370px;left:0;right:0;text-align:center;font:150px/0.86 'Lilita One';color:var(--amarillo);-webkit-text-stroke:10px var(--marino);paint-order:stroke fill;text-shadow:0 12px 0 var(--marino)}
+.titulo span{color:#fff}
+.abajo{position:absolute;left:0;right:0;top:1330px;text-align:center}
+.pill{display:inline-block;background:var(--coral);color:#fff;font:62px/1 'Lilita One';padding:14px 40px;border-radius:999px;border:6px solid var(--marino);box-shadow:8px 8px 0 var(--marino);transform:rotate(-2deg)}
+.tema{margin-top:30px;font:900 54px/1.1 'Archivo';color:#fff;text-transform:uppercase;text-shadow:0 4px 14px rgba(0,0,0,.6)}
+.tema b{color:var(--amarillo)}
+.chips{margin-top:26px;display:flex;justify-content:center;gap:14px}
+.chips div{background:#fff;color:var(--marino);font:800 32px 'Archivo';padding:10px 22px;border-radius:999px;border:4px solid var(--marino)}
+</style></head><body><div class="foto"></div><div class="sombra"></div>
+<div class="aldea">CARPA<div><b>ALDEA</b><small>DE VALLE</small></div></div>
+<div class="titulo">ESCUELA<br><span>DE VERANO</span></div>
+<div class="abajo"><div class="pill">2026-27 · desde el 14/12</div>
+<div class="tema">Todo lo que <b>tenés que saber</b></div>
+<div class="chips"><div>🏊 Pileta</div><div>📲 App</div><div>🍝 Menú</div></div></div>
+</body></html>
