@@ -983,7 +983,7 @@ function montarSector(key){
         <div class="sb-stat"><div class="v" id="${key}-stat-cant">0</div><div class="l">Movimientos</div></div>
       </div>
     </div>
-    <button class="btn btn-${key} btn-fab" id="btn-nuevo-${key}" onclick="toggleForm('${key}')">＋ ${s.accion}</button>
+    <button class="btn btn-${key} btn-fab" id="btn-nuevo-${key}" onclick="toggleForm('${key}')" ${key==='cantina' ? 'style="display:none;"' : ''}>＋ ${s.accion}</button>
     <div class="form-card" id="form-${key}" style="margin-top:14px;">
       <div class="form-titulo"><b>${s.icon} ${s.accion}</b><button class="form-cerrar" onclick="toggleForm('${key}')" title="Cerrar">✕</button></div>
       <div class="row2">
@@ -1023,16 +1023,16 @@ function montarSector(key){
     </div>` : ''}
     ${key==='cantina' ? `
     <div class="subtabs">
-      <div class="subtab active c-cantina" data-sub="caja" onclick="cambiarSubtab('cantina','caja',this)">💵 Caja del turno</div>
-      <div class="subtab c-cantina" data-sub="comanda" onclick="cambiarSubtab('cantina','comanda',this)">🧾 Comanda</div>
+      <div class="subtab active c-cantina" data-sub="comanda" onclick="cambiarSubtab('cantina','comanda',this)">🧾 Comanda</div>
+      <div class="subtab c-cantina" data-sub="caja" onclick="cambiarSubtab('cantina','caja',this)">💵 Caja del turno</div>
       <div class="subtab c-cantina" data-sub="stock" onclick="cambiarSubtab('cantina','stock',this)">📦 Stock</div>
     </div>` : ''}
-    <div class="subview active" id="${key}-sub-reservas">
+    <div class="subview${key==='cantina' ? '' : ' active'}" id="${key}-sub-reservas">
       ${key==='eventos' ? `<div id="eventos-proximos"></div>` : ''}
       <div id="${key}-agenda" style="margin-top:${key==='eventos'?'18px':'0'};"></div>
     </div>
     ${key==='cancha' ? `<div class="subview" id="cancha-sub-fijos"></div>` : ''}
-    ${key==='cantina' ? `<div class="subview" id="cantina-sub-comanda"></div><div class="subview" id="cantina-sub-stock"></div>` : ''}
+    ${key==='cantina' ? `<div class="subview active" id="cantina-sub-comanda"></div><div class="subview" id="cantina-sub-stock"></div>` : ''}
   `;
   document.getElementById(key+'-fecha').value = hoyISO();
 }
@@ -1246,6 +1246,7 @@ function renderSector(key){
   const lista = datos[key]||[];
   const hoy = hoyISO();
   if(key==='eventos') renderEventosProximos();
+  if(key==='cantina' && !dentroDeMesa) renderComandaMesas();
   const semanaInicio = new Date(); semanaInicio.setDate(semanaInicio.getDate()-7);
 
   const totalHoy = lista.filter(x=>x.fecha===hoy).reduce((a,x)=>a+(Number(x.efectivo)||0)+(Number(x.transferencia)||0),0);
@@ -2059,9 +2060,12 @@ const CAT_EMOJI = {'Cafetería':'☕','Sin alcohol':'🥤','Cerveza':'🍺','Vin
 let mesas = JSON.parse(localStorage.getItem('aldea_mesas')||'null') || Array.from({length:6},(_,i)=>({nombre:'Mesa '+(i+1), items:{}}));
 let mesaActual = null;
 let catActual = Object.keys(carta)[0];
-let ventaRapida = { nombre:'⚡ Venta rápida', items:{} };
+let ventaRapida = JSON.parse(localStorage.getItem('aldea_venta_rapida')||'null') || { nombre:'⚡ Venta rápida', items:{} };
 let busquedaProd = '';
+let dentroDeMesa = false;
 function mesaObj(){ return mesaActual===-1 ? ventaRapida : mesas[mesaActual]; }
+function guardarMesaActual(){ mesaActual===-1 ? guardarVentaRapida() : guardarMesas(); }
+function guardarVentaRapida(){ localStorage.setItem('aldea_venta_rapida', JSON.stringify(ventaRapida)); }
 
 /* ───── PRECIOS — editor en vivo, sincronizado por Sheets ───── */
 function renderPrecios(){
@@ -2326,6 +2330,7 @@ function totalMesa(m){ return Object.values(m.items).reduce((a,it)=>a+it.precio*
 function itemsMesa(m){ return Object.values(m.items).reduce((a,it)=>a+it.qty,0); }
 
 function renderComandaMesas(){
+  dentroDeMesa = false;
   const host = document.getElementById('cantina-sub-comanda');
   host.innerHTML = `
     <button class="btn btn-cantina btn-fab" style="margin-bottom:12px;" onclick="abrirMesa(-1)">⚡ Venta rápida</button>
@@ -2346,7 +2351,7 @@ function pintarMesas(){
 
 function abrirMesa(i){
   mesaActual = i;
-  if(i===-1) ventaRapida = { nombre:'⚡ Venta rápida', items:{} };
+  dentroDeMesa = true;
   busquedaProd = '';
   const host = document.getElementById('cantina-sub-comanda');
   const m = mesaObj();
@@ -2452,7 +2457,7 @@ function agregarProducto(cat, idx, nombre, precio){
     toast(`⚠️ Según el sistema no queda ${nombre}. Si hay, avisá para corregir el stock.`, 'err');
   }
   m.items[key].qty++;
-  if(mesaActual!==-1) guardarMesas();
+  guardarMesaActual();
   renderProdGrid(catActual); renderTicket();
   document.getElementById('ticket-bar').classList.remove('cerrado');
 }
@@ -2461,7 +2466,7 @@ function cambiarQtyTicket(key, delta){
   if(!m.items[key]) return;
   m.items[key].qty += delta;
   if(m.items[key].qty<=0) delete m.items[key];
-  if(mesaActual!==-1) guardarMesas();
+  guardarMesaActual();
   renderProdGrid(catActual); renderTicket();
 }
 
@@ -2489,7 +2494,7 @@ function editarPrecioTicket(key){
   const val = parseFloat(nuevo);
   if(isNaN(val) || val<0){ alert('Precio inválido.'); return; }
   it.precio = val;
-  if(mesaActual!==-1) guardarMesas();
+  guardarMesaActual();
   renderTicket();
 }
 function toggleTicket(){
@@ -2499,7 +2504,7 @@ function toggleTicket(){
 function limpiarMesa(){
   if(!confirm('¿Vaciar todos los pedidos?')) return;
   mesaObj().items = {};
-  if(mesaActual!==-1) guardarMesas();
+  guardarMesaActual();
   renderProdGrid(catActual); renderTicket();
   document.getElementById('ticket-bar').classList.add('cerrado');
 }
@@ -2531,12 +2536,19 @@ async function confirmarCobroMesa(){
   datos.cantina.push(registro);
   renderSector('cantina'); renderPanel();
 
-  m.items = {}; guardarMesas();
+  m.items = {}; guardarMesaActual();
   renderComandaMesas();
   imprimirTicketVenta(nombreMesa, itemsSnapshot, ef, tr);
 
   const url = getUrl();
-  if(url){ try{ await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({tipo:'cantina', ...registro})}); }catch(e){} }
+  if(url){
+    try{
+      await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({tipo:'cantina', ...registro})});
+      toast('✅ Venta registrada', 'ok');
+    }catch(e){
+      toast('⚠️ Venta guardada, pero no se pudo sincronizar. Revisá la conexión.', 'err');
+    }
+  }
 }
 
 /* ═══════════════════════════════════════════════
