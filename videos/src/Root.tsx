@@ -9,6 +9,8 @@ import { GuionPromo, PromoAldea, duracionPromo } from "./PromoAldea";
 import promo from "../guiones/aldea-temporada.json";
 import { GuionPropio, VideoPropio, duracionPropio } from "./VideoPropio";
 import propio from "../guiones/propio-escuela-verano.json";
+import { GuionTension, Tension, duracionTension } from "./Tension";
+import tension from "../guiones/tension-escuela-verano.json";
 
 // Acá se "registran" los videos. Cada <Composition> aparece en el Estudio.
 export const RemotionRoot: React.FC = () => {
@@ -57,6 +59,17 @@ export const RemotionRoot: React.FC = () => {
       durationInFrames={duracionPropio(propio as GuionPropio)}
       defaultProps={propio as GuionPropio}
       calculateMetadata={({ props }) => ({ durationInFrames: duracionPropio(props) })}
+    />
+    {/* Video de tensión: latidos, cortes que se aceleran y placa final */}
+    <Composition
+      id="Tension"
+      component={Tension}
+      width={ANCHO}
+      height={ALTO}
+      fps={FPS}
+      durationInFrames={duracionTension(tension as GuionTension)}
+      defaultProps={tension as GuionTension}
+      calculateMetadata={({ props }) => ({ durationInFrames: duracionTension(props) })}
     />
     </>
   );

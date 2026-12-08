@@ -1,0 +1,162 @@
+{
+ "segundos": 30.4,
+ "intro": 3.0,
+ "tomas": [
+  {
+   "clip": "tension-00.mp4",
+   "inicio": 3.0,
+   "fin": 4.8,
+   "palabra": "ALGO",
+   "tipo": "destello"
+  },
+  {
+   "clip": "tension-01.mp4",
+   "inicio": 4.8,
+   "fin": 6.529,
+   "palabra": "",
+   "tipo": "zoom"
+  },
+  {
+   "clip": "tension-02.mp4",
+   "inicio": 6.529,
+   "fin": 8.186,
+   "palabra": "SE",
+   "tipo": "glitch"
+  },
+  {
+   "clip": "tension-03.mp4",
+   "inicio": 8.186,
+   "fin": 9.772,
+   "palabra": "",
+   "tipo": "barrido"
+  },
+  {
+   "clip": "tension-04.mp4",
+   "inicio": 9.772,
+   "fin": 11.286,
+   "palabra": "VIENE",
+   "tipo": "giro"
+  },
+  {
+   "clip": "tension-05.mp4",
+   "inicio": 11.286,
+   "fin": 12.729,
+   "palabra": "",
+   "tipo": "destello"
+  },
+  {
+   "clip": "tension-06.mp4",
+   "inicio": 12.729,
+   "fin": 14.1,
+   "palabra": "",
+   "tipo": "zoom"
+  },
+  {
+   "clip": "tension-07.mp4",
+   "inicio": 14.1,
+   "fin": 15.4,
+   "palabra": "",
+   "tipo": "glitch"
+  },
+  {
+   "clip": "tension-08.mp4",
+   "inicio": 15.4,
+   "fin": 16.629,
+   "palabra": "RISAS",
+   "tipo": "barrido"
+  },
+  {
+   "clip": "tension-09.mp4",
+   "inicio": 16.629,
+   "fin": 17.786,
+   "palabra": "",
+   "tipo": "giro"
+  },
+  {
+   "clip": "tension-10.mp4",
+   "inicio": 17.786,
+   "fin": 18.872,
+   "palabra": "JUEGOS",
+   "tipo": "destello"
+  },
+  {
+   "clip": "tension-11.mp4",
+   "inicio": 18.872,
+   "fin": 19.886,
+   "palabra": "PILETA",
+   "tipo": "zoom"
+  },
+  {
+   "clip": "tension-12.mp4",
+   "inicio": 19.886,
+   "fin": 20.829,
+   "palabra": "",
+   "tipo": "glitch"
+  },
+  {
+   "clip": "tension-13.mp4",
+   "inicio": 20.829,
+   "fin": 21.7,
+   "palabra": "FIESTA",
+   "tipo": "barrido"
+  },
+  {
+   "clip": "tension-14.mp4",
+   "inicio": 21.7,
+   "fin": 22.5,
+   "palabra": "",
+   "tipo": "giro"
+  },
+  {
+   "clip": "tension-15.mp4",
+   "inicio": 22.5,
+   "fin": 24.1,
+   "palabra": "¿LISTOS?",
+   "tipo": "destello"
+  }
+ ],
+ "latidos": [
+  0.4,
+  1.4,
+  2.4,
+  3.0,
+  3.9,
+  4.8,
+  5.664,
+  6.529,
+  7.358,
+  8.186,
+  8.979,
+  9.772,
+  10.529,
+  11.286,
+  12.008,
+  12.729,
+  13.414,
+  14.1,
+  14.75,
+  15.4,
+  16.015,
+  16.629,
+  17.208,
+  17.786,
+  18.329,
+  18.872,
+  19.379,
+  19.886,
+  20.357,
+  20.829,
+  21.264,
+  21.7,
+  22.1,
+  22.5,
+  22.77,
+  23.04,
+  23.31,
+  23.58,
+  23.85
+ ],
+ "plano": 24.1,
+ "revela": 25.4,
+ "audio": "tension-latidos.wav"
+}
