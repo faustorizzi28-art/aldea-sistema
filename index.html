@@ -2538,7 +2538,6 @@ async function confirmarCobroMesa(){
 
   m.items = {}; guardarMesaActual();
   renderComandaMesas();
-  imprimirTicketVenta(nombreMesa, itemsSnapshot, ef, tr);
 
   const url = getUrl();
   if(url){
@@ -2549,6 +2548,8 @@ async function confirmarCobroMesa(){
       toast('⚠️ Venta guardada, pero no se pudo sincronizar. Revisá la conexión.', 'err');
     }
   }
+
+  try{ imprimirTicketVenta(nombreMesa, itemsSnapshot, ef, tr); }catch(e){ console.error('Error al imprimir ticket', e); }
 }
 
 /* ═══════════════════════════════════════════════
