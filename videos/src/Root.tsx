@@ -13,6 +13,8 @@ import { GuionTension, Tension, duracionTension } from "./Tension";
 import tension from "../guiones/tension-escuela-verano.json";
 import { GuionSeguridad, Seguridad, duracionSeguridad } from "./Seguridad";
 import seguridad from "../guiones/seguridad-pileta.json";
+import { Contador, GuionContador, duracionContador } from "./Contador";
+import contador from "../guiones/contador-familias.json";
 
 // Acá se "registran" los videos. Cada <Composition> aparece en el Estudio.
 export const RemotionRoot: React.FC = () => {
@@ -83,6 +85,16 @@ export const RemotionRoot: React.FC = () => {
       durationInFrames={duracionSeguridad(seguridad as GuionSeguridad)}
       defaultProps={seguridad as GuionSeguridad}
       calculateMetadata={({ props }) => ({ durationInFrames: duracionSeguridad(props) })}
+    />
+    {/* "XX familias ya eligieron Aldea" */}
+    <Composition
+      id="Contador"
+      component={Contador}
+      width={ANCHO}
+      height={ALTO}
+      fps={FPS}
+      durationInFrames={duracionContador()}
+      defaultProps={contador as GuionContador}
     />
     </>
   );
