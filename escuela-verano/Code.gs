@@ -267,6 +267,7 @@ const ACCIONES = {
   interesado:      ['publico', accInteresado_],
   pedirCodigo:     ['publico', accPedirCodigo_],
   verificarCodigo: ['publico', accVerificarCodigo_],
+  solicitarAlta:   ['publico', accSolicitarAlta_],
   adminLogin:      ['publico', accAdminLogin_],
   // pagos: con el link de pago del mail (sin entrar) o desde Mi cuenta
   pagos:           ['publico', accPagos_],
@@ -756,7 +757,7 @@ function accPedirCodigo_(d) {
     ? filas_('Profes').some(p => normEmail_(p.email) === email && esSi_(p.activo))
     : filas_('Familias').some(f => normEmail_(f.email) === email);
   if (!existe) throw new Error(rol === 'profe'
-    ? 'Ese mail no está cargado como profe. Pedile a la administración que te sume.'
+    ? 'Ese mail no está en el equipo todavía. Si sos nuevo, tocá "Pedir mi alta" abajo.'
     : 'No encontramos inscripciones con ese mail. Si es tu primera vez, inscribite primero.');
   const cache = CacheService.getScriptCache(), clave = 'otp:' + rol + ':' + email;
   const previo = JSON.parse(cache.get(clave) || 'null');
@@ -1412,7 +1413,7 @@ function accTablero_(d, sesion) {
     const mp = marc.filter(m => m.profeId === p.id);
     const ab = turnoAbierto_(mp);
     return { id: p.id, nombre: p.nombre, email: p.email, whatsapp: p.whatsapp, sede: p.sede, grupos: p.grupos, rol: rolDe_(p), formaPago: p.formaPago, valor: Number(p.valor) || 0,
-      activo: esSi_(p.activo), notas: p.notas, adentro: ab ? CONFIG.sedes[ab.sede] ? CONFIG.sedes[ab.sede].nombre + ' desde ' + Utilities.formatDate(ab.fechaHora, TZ, 'HH:mm') : 'sí' : '',
+      activo: esSi_(p.activo), pendiente: String(p.activo) === 'Pendiente', notas: p.notas, adentro: ab ? CONFIG.sedes[ab.sede] ? CONFIG.sedes[ab.sede].nombre + ' desde ' + Utilities.formatDate(ab.fechaHora, TZ, 'HH:mm') : 'sí' : '',
       liq: liquidarProfe_(p, mes, mp), docs: resumenDocs_(p, docsTodos) };
   });
   const porGrupo = {};
@@ -1548,13 +1549,21 @@ function accGuardarProfe_(d, sesion) {
   if (todos.some(p => normEmail_(p.email) === email && p.id !== d.id)) throw new Error('Ya hay alguien del equipo con ese mail.');
   const ex = d.id && todos.filter(p => p.id === d.id)[0];
   if (ex) {
-    if (sesion.s !== 'todas' && ex.sede !== sesion.s) throw new Error('Ese profe es de la otra sede.');
+    if (sesion.s !== 'todas' && ex.sede !== sesion.s && ex.sede !== 'ambas') throw new Error('Ese profe es de la otra sede.');
+    if (String(ex.activo) === 'Pendiente' && datos.activo === 'No') datos.activo = 'Rechazado';
     actualizar_('Profes', ex._fila, datos);
+    if (String(ex.activo) === 'Pendiente' && datos.activo === 'Sí') invitarProfe_(datos);   // aceptó la solicitud de alta
     return { id: ex.id };
   }
   const id = 'T' + uid_();
   agregar_('Profes', Object.assign({ id, creado: new Date() }, datos));
-  if (d.invitar !== false) {
+  if (d.invitar !== false) invitarProfe_(datos);
+  return { id };
+}
+/** Mail de bienvenida con el acceso a la app del equipo. */
+function invitarProfe_(datos) {
+  const sede = datos.sede, email = datos.email;
+  {
     const queHace = {
       profe: 'marcás entrada y salida, tomás asistencia de tus grupos, subís fotos y ves el cronograma',
       guardavidas: 'marcás entrada y salida y ves la lista de la pileta (quién sabe nadar)',
@@ -1568,7 +1577,26 @@ function accGuardarProfe_(d, sesion) {
         boton_(ScriptApp.getService().getUrl() + '?p=profes', 'Abrir la app del equipo', '#2F4A38') +
         '<p style="color:#777">Tip: abrilo en el celular y agregalo a la pantalla de inicio.</p>') });
   }
-  return { id };
+}
+/** Alta pedida por la misma persona desde la app del equipo: queda "Pendiente" hasta que la administración la acepta. */
+function accSolicitarAlta_(d) {
+  const email = normEmail_(d.email), nombre = limpio_(d.nombre);
+  if (!nombre || nombre.split(' ').length < 2) throw new Error('Escribí tu nombre y apellido.');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Escribí un mail válido: con ese vas a entrar.');
+  if (String(d.whatsapp || '').replace(/\D/g, '').length < 8) throw new Error('Escribí tu WhatsApp.');
+  const rol = ['profe', 'auxiliar', 'guardavidas', 'coordinador'].indexOf(d.rol) >= 0 ? d.rol : 'profe';
+  const sede = CONFIG.sedes[d.sede] ? d.sede : Object.keys(CONFIG.sedes)[0];
+  const cache = CacheService.getScriptCache();
+  if (cache.get('alta:' + email)) throw new Error('Ya mandaste la solicitud. Te avisamos por mail cuando te acepten.');
+  const ex = filas_('Profes').filter(p => normEmail_(p.email) === email)[0];
+  if (ex) throw new Error(esSi_(ex.activo) ? 'Ya estás en el equipo: entrá con tu mail.' : String(ex.activo) === 'Pendiente'
+    ? 'Tu solicitud ya está enviada. Te avisamos por mail cuando te acepten.' : 'Ese mail ya está cargado. Hablá con la administración.');
+  agregar_('Profes', { id: 'T' + uid_(), creado: new Date(), nombre, email, whatsapp: limpio_(d.whatsapp), sede, grupos: '', rol,
+    formaPago: 'hora', valor: 0, activo: 'Pendiente', notas: 'Pidió el alta desde la app' });
+  cache.put('alta:' + email, '1', 21600);
+  avisarAdmin_(sede, '🙋 Pedido de alta en el equipo · ' + nombre, '<p><b>' + esc_(nombre) + '</b> (' + esc_(ROLES[rol].nombre) + ') pidió entrar a la app del equipo.</p>' +
+    '<p>Mail: ' + esc_(email) + ' · WhatsApp: ' + esc_(d.whatsapp) + '</p><p>Aceptalo desde Administración → Equipo → Solicitudes de alta (ahí le ponés grupos y valor).</p>');
+  return { ok: true };
 }
 
 function accPagarProfe_(d, sesion) {

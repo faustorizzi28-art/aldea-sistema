@@ -733,8 +733,26 @@ function vLogin(rol) {
         <button class="btn full" id="btnVer" style="margin-top:14px" onclick="verificar(this,'${rol}')">Entrar</button>
         <p class="muted chico">¿No llegó? Mirá en spam o <a href="#" onclick="document.getElementById('paso2').hidden=true;document.getElementById('paso1').hidden=false;return false">pedilo de nuevo</a>.</p></div>
     </div>
-    ${esProfe ? '' : '<p class="muted chico" style="text-align:center">¿Primera vez? <a href="' + PUB.url + '">Inscribí a tus hijos acá</a></p>'}
+    ${esProfe ? '<p class="muted" style="text-align:center">¿Sos nuevo en el equipo? <a href="#" onclick="vAlta();return false"><b>Pedí tu alta acá</b></a></p>' : '<p class="muted chico" style="text-align:center">¿Primera vez? <a href="' + PUB.url + '">Inscribí a tus hijos acá</a></p>'}
   </div>`);
+}
+function vAlta() {
+  const roles = [['profe', '🧑‍🏫 Profe / seño'], ['auxiliar', '🙋 Auxiliar / ayudante'], ['guardavidas', '🛟 Guardavidas'], ['coordinador', '📋 Coordinación']];
+  pintar(`<header class="top"><div class="marca">☀️ · Equipo</div><button onclick="vLogin('profe')">Volver</button></header>
+  <div class="wrap" style="max-width:460px"><div class="card" style="margin-top:28px">
+    <h2 class="serif" style="font-size:30px">Sumate al equipo</h2>
+    <p class="muted">Completá tus datos. La administración te acepta y te llega un mail para entrar.</p>
+    <label>Nombre y apellido</label><input type="text" id="alNom" autocomplete="name">
+    <label>Mail <small>(con este vas a entrar)</small></label><input type="email" id="alMail" inputmode="email" autocomplete="email">
+    <label>WhatsApp</label><input type="tel" id="alWa" inputmode="tel" autocomplete="tel">
+    <label>¿Qué vas a hacer?</label><select id="alRol">${roles.map(r => `<option value="${r[0]}">${r[1]}</option>`).join('')}</select>
+    ${PUB.sedes.length > 1 ? `<label>Sede</label><select id="alSede">${PUB.sedes.map(x => `<option value="${x.id}">${esc(x.nombre)}</option>`).join('')}</select>` : ''}
+    <button class="btn full" style="margin-top:14px" onclick="conBoton(this, async()=>{await api('solicitarAlta',{nombre:val('alNom'),email:val('alMail'),whatsapp:val('alWa'),rol:val('alRol'),sede:$('#alSede')?val('alSede'):PUB.sedes[0].id});LS.set('email',val('alMail'));altaEnviada()})">Pedir mi alta</button>
+  </div></div>`);
+}
+function altaEnviada() {
+  pintar(`<div class="wrap" style="max-width:460px"><div class="card" style="margin-top:40px;text-align:center"><h2 class="serif" style="font-size:30px">¡Listo! ✓</h2>
+    <p>Mandamos tu solicitud. Cuando la administración te acepte te llega un mail, y entrás con tu mail desde este mismo link.</p></div></div>`);
 }
 function pedirCodigo(btn, rol) {
   const email = val('lgMail');
@@ -1653,9 +1671,14 @@ function nominaMuni() {
   window.NOM_TSV = tsv;
 }
 function aProfes() {
-  const lista = A.profes.filter(p => !FROL || p.rol === FROL);
+  const pend = A.profes.filter(p => p.pendiente);
+  const lista = A.profes.filter(p => !p.pendiente && (!FROL || p.rol === FROL));
   const tot = lista.reduce((a, p) => (a.d += p.liq.devengado, a.p += p.liq.pagado, a), { d: 0, p: 0 });
-  $('#adCuerpo').innerHTML = `<div class="card"><h3>Hoy</h3><div id="eqCuerpo"><div class="vacio"><span class="spin"></span></div></div></div>
+  $('#adCuerpo').innerHTML = `${pend.length ? `<div class="card" style="border:2px solid var(--amarillo, #F5C542)"><h3>🙋 Solicitudes de alta (${pend.length})</h3>
+    <p class="muted chico">Pidieron entrar a la app del equipo. Al aceptar, completá grupos, forma de pago y valor: le llega un mail con el acceso.</p>
+    ${pend.map(p => `<div class="lista-item" style="flex-wrap:wrap"><div class="crece"><b>${esc(p.nombre)}</b><div class="muted chico">${esc(rolTxt(p.rol))} · ${esc(p.email)} · ${esc(p.whatsapp || '')}</div></div>
+      <button class="btn xs" onclick="formProfe('${p.id}')">Aceptar</button><button class="btn xs claro" onclick="rechazarAlta('${p.id}',this)">Rechazar</button></div>`).join('')}</div>` : ''}
+    <div class="card"><h3>Hoy</h3><div id="eqCuerpo"><div class="vacio"><span class="spin"></span></div></div></div>
     <h2 class="serif" style="font-size:30px;margin-top:22px">Personas y pagos</h2>
     <div class="fila"><div class="crece"><label>Quincena</label>${selPeriodo(A.mes, "aMes=this.value;adminCargar('profes')")}</div>
     <div class="crece"><label>Rol</label><select onchange="FROL=this.value;aProfes()"><option value="">Todos</option>${A.roles.map(r => `<option value="${r.id}" ${r.id === FROL ? 'selected' : ''}>${r.emoji} ${esc(r.nombre)}</option>`).join('')}</select></div>
@@ -1670,8 +1693,13 @@ function aProfes() {
       ${p.whatsapp ? `<a class="btn xs wa" target="_blank" href="${wa(p.whatsapp, 'Hola ' + p.nombre.split(' ')[0] + '!')}">WhatsApp</a>` : ''}</div></div>`).join('') || '<div class="vacio">Sumá a cada persona del equipo con su mail: entran a la app con ese mail.</div>'}`;
   EQ = { rol: 'admin' }; eqCargar();
 }
+function rechazarAlta(id, btn) {
+  const p = A.profes.find(x => x.id === id);
+  conBoton(btn, async () => { await api('guardarProfe', { id, rol: p.rol, nombre: p.nombre, email: p.email, whatsapp: p.whatsapp, sede: p.sede, grupos: p.grupos, formaPago: p.formaPago, valor: p.valor, notas: p.notas, activo: false }, 'admin'); toast('Solicitud rechazada'); adminCargar('profes'); });
+}
 function formProfe(id) {
-  const p = A.profes.find(x => x.id === id) || { activo: true, formaPago: 'quincena', grupos: '', rol: 'profe' };
+  const p0 = A.profes.find(x => x.id === id);
+  const p = p0 ? Object.assign({}, p0, p0.pendiente ? { activo: true, valor: p0.valor || ({ guardavidas: 11000, auxiliar: 8000 })[p0.rol] || 10000 } : {}) : { activo: true, formaPago: 'quincena', grupos: '', rol: 'profe' };
   const gs = String(p.grupos || '').split(',');
   modal(`<h3>${id ? 'Editar' : 'Sumar al equipo'}</h3>
     <label>Nombre</label><input type="text" id="pfNom" value="${esc(p.nombre || '')}">
