@@ -303,6 +303,7 @@ google.script.url.getLocation(loc => {
   setTimeout(() => { if (!PUB) pintar('<div class="cargando" style="font-size:20px;line-height:1.4;padding:0 20px">Está tardando más de lo normal 😕<br><small style="font:500 15px var(--f-texto)">Recargá la página. Si estás con varias cuentas de Google abiertas, probá en una ventana de incógnito.</small><br><button class="btn" style="margin-top:14px" onclick="location.reload()">Recargar</button></div>'); }, 20000);
   api('publico').then(d => {
     PUB = d;
+    try { window.top.postMessage('aldea-lista', '*'); } catch (e) {}   // avisa a la página aldeadevalle.github.io que cargó
     cotizar = new Function('return ' + d.cotizar)();
     arrancar();
   }).catch(e => pintar('<div class="cargando">No pudimos cargar 😕<br><small style="font-size:16px">' + esc(e.message) + '</small></div>'));
