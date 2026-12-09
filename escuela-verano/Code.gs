@@ -99,7 +99,7 @@ const CONFIG = {
       'Respetá los horarios: después de 15 minutos de tolerancia se cobra la post-hora.', 'Si lo retira otra persona, avisá antes por WhatsApp a la administración (o desde la app) con nombre y DNI.'] },
     { n: 8, titulo: 'Mochila y convivencia', destacado: 'Todo con nombre, por favor.', items: [
       'Mochila: malla, toalla, ojotas, gorra, protector solar (puesto desde casa), botella de agua y ropa de cambio.',
-      'Merienda: cada chico trae la suya. El almuerzo es opcional para jornada completa.',
+      'Merienda: cada chico trae la suya. El almuerzo es opcional para jornada completa y pack 8 a 14.',
       'No traer celulares, juguetes ni objetos de valor: no nos hacemos responsables por pérdidas.',
       'Respeto entre chicos, profes y familias. Las conductas que pongan en riesgo a otros se hablan con la familia y pueden llevar a suspender la asistencia.',
       'Fotos y videos: se publican en las redes de Aldea y GLORIN solo si la familia lo autorizó en el formulario.'] },
@@ -132,7 +132,7 @@ const CONFIG = {
       ficha: [
         ['Edades', 'De 2 a 13 años, grupos por edad. Sala de 2 y 3 con seños de jardín, de 9 a 12 h'],
         ['Horarios', 'Mañana 9 a 13 h · Tarde 13:30 a 17 h · Completa 9 a 17 h · Pack 8 a 14 h'],
-        ['Opcionales', 'Pre-hora 8 a 9 h · Post-hora 13 a 14 h · Almuerzo $10.000/día (jornada completa)'],
+        ['Opcionales', 'Pre-hora 8 a 9 h · Post-hora 13 a 14 h · Almuerzo $10.000/día (jornada completa y pack 8 a 14)'],
         ['Comidas', 'Desayuno y merienda: los traen o los compran en Aldea · Almuerzo $10.000 por día'],
         ['Menú', 'Lun: fideos coditos con crema y queso · Mar: milanesitas de pollo al horno con puré · Mié: nuggets de pollo con arroz · Jue: tiritas de pollo con tortilla de papa · Vie: bondiola a la plancha con tortilla de verduras'],
         ['Lluvia', 'No se suspende: si llueve hay actividad igual'],
@@ -169,7 +169,7 @@ const CONFIG = {
         extras: [
           { id: 'prehora',  nombre: 'Pre-hora (8 a 9 h)',   precioSemana: 25000, precioDia: 5000, turnos: ['manana', 'completa'], detalle: '$25.000 por semana' },
           { id: 'posthora', nombre: 'Post-hora (13 a 14 h)', precioSemana: 25000, precioDia: 5000, turnos: ['manana'], detalle: '$25.000 por semana' },
-          { id: 'almuerzo', nombre: 'Almuerzo', precioDia: 10000, turnos: ['completa'], detalle: '$10.000 por día · jornada completa. Menú: lun fideos con crema · mar milanesitas con puré · mié nuggets con arroz · jue tiritas de pollo con tortilla de papa · vie bondiola con tortilla de verduras' }
+          { id: 'almuerzo', nombre: 'Almuerzo', precioDia: 10000, turnos: ['completa', 'pack'], detalle: '$10.000 por día · jornada completa y pack 8 a 14. Menú: lun fideos con crema · mar milanesitas con puré · mié nuggets con arroz · jue tiritas de pollo con tortilla de papa · vie bondiola con tortilla de verduras' }
         ],
         descuentoHermanos: [0, 20, 30],   // % por hijo: el 2.º 20%, del 3.º en adelante 30%
         descuentoRenovacion: 0,
