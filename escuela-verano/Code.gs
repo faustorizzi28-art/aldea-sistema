@@ -46,6 +46,8 @@ const CONFIG = {
   maxVideoMB: 300,
   // Documentación del equipo que pide la municipalidad. roles: a quién se le pide (vacío = a todos).
   // Documentación del equipo que pide la Municipalidad (Ord. 11.852 — habilitación de colonias de vacaciones)
+  // Link lindo (sin el cartel de Google) que se usa en mails y avisos. Vacío = el link de Apps Script.
+  urlPublica: 'https://aldeadevalle.github.io',
   docsEquipo: [
     { id: 'dni',         nombre: 'DNI (frente y dorso)',                     ayuda: 'Una foto de cada lado, o un PDF.' },
     { id: 'ficha',       nombre: 'Ficha médica (formulario de la muni)',      ayuda: 'Descargá el formulario, completalo y hacelo firmar y sellar por un médico.', link: 'https://drive.google.com/file/d/1FYv9cYpQaBb5ZvLL1C-KfnY-_lF2scCY/view' },
@@ -399,7 +401,7 @@ function onOpen() {
 }
 
 function menuLinks() {
-  const u = ScriptApp.getService().getUrl();
+  const u = ScriptApp.getService().getUrl() && urlApp_();
   const html = '<div style="font:14px Arial">' + (u ? [['Familias', u], ['Profes', u + '?p=profes'], ['Administración', u + '?p=admin']].map(x =>
     '<p><b>' + x[0] + '</b><br><a href="' + x[1] + '" target="_blank">' + x[1] + '</a></p>').join('') :
     '<p>Todavía no está publicada. Implementar → Nueva implementación → Aplicación web.</p>') + '</div>';
@@ -1574,7 +1576,7 @@ function invitarProfe_(datos) {
     MailApp.sendEmail({ to: email, name: CONFIG.marca, subject: '☀️ Tu acceso al equipo · ' + CONFIG.marca,
       htmlBody: marcoMail_(sede === 'ambas' ? '' : sede, '<p>¡Hola ' + esc_(primerNombre_(datos.nombre)) + '! Ya tenés tu acceso como <b>' + esc_(ROLES[datos.rol].nombre) + '</b> en la app de la escuela de verano.</p>' +
         '<p>Entrás con este mail (te llega un código). Desde ahí ' + queHace + '.</p>' +
-        boton_(ScriptApp.getService().getUrl() + '?p=profes', 'Abrir la app del equipo', '#2F4A38') +
+        boton_(urlApp_() + '?p=profes', 'Abrir la app del equipo', '#2F4A38') +
         '<p style="color:#777">Tip: abrilo en el celular y agregalo a la pantalla de inicio.</p>') });
   }
 }
@@ -1774,7 +1776,7 @@ function accPagarMP_(d) {
   if (monto <= 0) throw new Error('No hay nada para pagar en esta inscripción.');
   const precioMP = conRecargo_(monto, true);
   const url = ScriptApp.getService().getUrl(), sede = CONFIG.sedes[i.sede];
-  const vuelta = url + '?p=pagar&sede=' + i.sede + '&t=' + encodeURIComponent(d.t);
+  const vuelta = urlApp_() + '?p=pagar&sede=' + i.sede + '&t=' + encodeURIComponent(d.t);
   const f = filas_('Familias').filter(x => x.id === i.familiaId)[0] || {};
   const r = UrlFetchApp.fetch('https://api.mercadopago.com/checkout/preferences', {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + token },
@@ -2434,8 +2436,10 @@ function datosPagoTexto_(sedeId) {
   if (!p.alias && !p.cbu) return 'Te pasamos los datos para transferir por WhatsApp.';
   return ['Alias: ' + p.alias, p.cbu ? 'CBU/CVU: ' + p.cbu : '', p.banco ? 'Banco: ' + p.banco : '', p.titular ? 'Titular: ' + p.titular : ''].filter(Boolean).join('\n');
 }
-function urlCuenta_() { return ScriptApp.getService().getUrl() + '?p=cuenta'; }
-function urlPago_(t) { return ScriptApp.getService().getUrl() + '?p=pagar&t=' + encodeURIComponent(t); }
+/** Link público de la app (el de github.io si está configurado). */
+function urlApp_() { return CONFIG.urlPublica || ScriptApp.getService().getUrl(); }
+function urlCuenta_() { return urlApp_() + '?p=cuenta'; }
+function urlPago_(t) { return urlApp_() + '?p=pagar&t=' + encodeURIComponent(t); }
 function tokenPago_(ids) { return firmar_({ r: 'pago', i: ids, x: Date.now() + 120 * 86400000 }); }
 function colorSede_(s) { return CONFIG.sedes[s] ? CONFIG.sedes[s].color : '#2F4A38'; }
 function nombreGrupo_(id) { const g = todosGrupos_().filter(x => x.id === id)[0]; return g ? g.emoji + ' ' + g.nombre : id; }
@@ -2630,7 +2634,7 @@ function accDocsEquipo_(d, sesion) {
   const filas = filas_('DocsEquipo');
   const lista = filas_('Profes').filter(p => esSi_(p.activo) && (sesion.s === 'todas' || enSede_(sesion.s, p.sede)) && (!d.profeId || p.id === d.profeId))
     .map(p => Object.assign({ id: p.id, nombre: p.nombre, rol: rolDe_(p), whatsapp: p.whatsapp }, docsDe_(p, filas)));
-  return { personas: lista, nomina: nominaMuni_(lista, sesion), carpeta: carpetaDocsEquipo_().getUrl(), urlEquipo: ScriptApp.getService().getUrl() + '?p=profes' };
+  return { personas: lista, nomina: nominaMuni_(lista, sesion), carpeta: carpetaDocsEquipo_().getUrl(), urlEquipo: urlApp_() + '?p=profes' };
 }
 /** Nómina del personal como la pide la muni: una fila por persona, con días y horarios concretos (sale de los turnos cargados). */
 function nominaMuni_(lista, sesion) {
@@ -2659,7 +2663,7 @@ function accRevisarDocEquipo_(d, sesion) {
     const p = filas_('Profes').filter(r => r.id === x.profeId)[0];
     const t = CONFIG.docsEquipo.filter(r => r.id === x.tipo)[0];
     if (p && p.email) try { enviarMail_(p.email, '📄 Hay que volver a subir un documento', '<p>¡Hola ' + esc_(primerNombre_(p.nombre)) + '! Necesitamos que vuelvas a subir: <b>' + esc_(t ? t.nombre : x.tipo) + '</b>.</p>' +
-      (d.nota ? '<p>Motivo: ' + esc_(d.nota) + '</p>' : '') + boton_(ScriptApp.getService().getUrl() + '?p=profes', 'Abrir la app del equipo', '#2F4A38') + '<p>Lo encontrás en Más → Mis documentos.</p>', CONFIG.sedes[p.sede] ? p.sede : ''); } catch (e) { Logger.log(e); }
+      (d.nota ? '<p>Motivo: ' + esc_(d.nota) + '</p>' : '') + boton_(urlApp_() + '?p=profes', 'Abrir la app del equipo', '#2F4A38') + '<p>Lo encontrás en Más → Mis documentos.</p>', CONFIG.sedes[p.sede] ? p.sede : ''); } catch (e) { Logger.log(e); }
   }
   return { ok: true };
 }
