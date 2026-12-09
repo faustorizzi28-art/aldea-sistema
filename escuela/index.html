@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Escuela de Verano · Aldea de Valle</title>
+<meta name="description" content="Inscripciones, pagos, fotos del día y app del equipo de la Escuela de Verano Aldea de Valle.">
+<meta property="og:title" content="Escuela de Verano · Aldea de Valle">
+<meta property="og:description" content="Del 14/12 al 19/2 · Chicos de 2 a 13 años · Pileta, deportes y mucha diversión.">
+<meta name="theme-color" content="#1E7BC8">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☀️</text></svg>">
+<style>
+  html, body { margin: 0; height: 100%; background: #E8F3FC; overflow: hidden; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+  #espera { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 26px system-ui, sans-serif; color: #1E7BC8; }
+</style>
+</head>
+<body>
+<div id="espera">☀️ Cargando…</div>
+<script>
+  // La app real está en Google Apps Script. Acá se muestra a pantalla completa (sin el cartel de Google)
+  // y se le pasan los mismos parámetros del link: ?p=profes, ?p=admin, ?p=cuenta, ?p=inscribir&sede=aldea, #renovar…
+  var APP = 'https://script.google.com/macros/s/AKfycbyuFwexoOwREudcI9WD4ecToA9g5hBCIuhbDhBZFFY2K52qxGALiLfpjVWO39YvEHeK9w/exec';
+  var f = document.createElement('iframe');
+  f.src = APP + location.search + location.hash;
+  f.allow = 'geolocation; camera; microphone; clipboard-read; clipboard-write; fullscreen; payment';
+  f.title = 'Escuela de Verano · Aldea de Valle';
+  f.onload = function () { var e = document.getElementById('espera'); if (e) e.remove(); };
+  document.body.appendChild(f);
+</script>
+</body>
+</html>
