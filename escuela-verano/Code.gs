@@ -44,6 +44,15 @@ const CONFIG = {
   minutosTolerancia: 10,        // pasados estos minutos del inicio del turno sin marcar, el coordinador lo ve como "no marcó"
   fotoParaCerrarTurno: ['profe', 'auxiliar'],   // estos roles tienen que subir al menos una foto o video del día para marcar la salida
   maxVideoMB: 300,
+  // Documentación del equipo que pide la municipalidad. roles: a quién se le pide (vacío = a todos).
+  // Documentación del equipo que pide la Municipalidad (Ord. 11.852 — habilitación de colonias de vacaciones)
+  docsEquipo: [
+    { id: 'dni',         nombre: 'DNI (frente y dorso)',                     ayuda: 'Una foto de cada lado, o un PDF.' },
+    { id: 'ficha',       nombre: 'Ficha médica (formulario de la muni)',      ayuda: 'Descargá el formulario, completalo y hacelo firmar y sellar por un médico.', link: 'https://drive.google.com/file/d/1FYv9cYpQaBb5ZvLL1C-KfnY-_lF2scCY/view' },
+    { id: 'rcp',         nombre: 'Certificado de RCP y primeros auxilios',   ayuda: 'Vale 2 años. Indicá la fecha del curso.', dato: 'Fecha del curso' },
+    { id: 'titulo',      nombre: 'Título y analítico',                        ayuda: 'Del profesorado o carrera (frente y dorso + analítico). Indicá tu título.', dato: 'Título (ej.: Prof. de Educación Física)', roles: ['profe', 'coordinador'] },
+    { id: 'guardavidas', nombre: 'Carnet municipal de guardavidas',           ayuda: 'Vigente (vale 2 años). Indicá la fecha de emisión.', dato: 'Fecha de emisión', roles: ['guardavidas'] }
+  ],
   // Pagos online: cada sede conecta su cuenta de Mercado Pago desde Administración → Ajustes (el token queda guardado aparte, no en el código)
   mercadoPagoRecargoPct: 0,     // % extra SOLO para Mercado Pago, además del recargo por transferencia
   // Efectivo: los precios cargados son los de EFECTIVO. Transferencia y Mercado Pago pagan este % más.
@@ -189,6 +198,7 @@ const HOJAS = {
   Grupos:        ['id', 'sede', 'nombre', 'emoji', 'base', 'creado'],
   Interesados:   ['fecha', 'email', 'nombre', 'whatsapp', 'sede', 'origen'],
   Avisos:        ['fecha', 'tipo', 'sede', 'destino', 'referencia', 'detalle'],
+  DocsEquipo:    ['id', 'fecha', 'profeId', 'nombre', 'sede', 'tipo', 'archivo', 'dato', 'estado', 'revisadoPor', 'nota'],
   Comprobantes:  ['id', 'fecha', 'inscripcionId', 'familiaId', 'chico', 'sede', 'monto', 'archivo', 'estado', 'revisadoPor', 'nota'],
   Config:        ['clave', 'valor', 'descripcion']
 };
@@ -279,6 +289,8 @@ const ACCIONES = {
   publicar:        ['profe', accPublicar_],
   iniciarSubida:   ['profe', accIniciarSubida_],
   subirParte:      ['profe', accSubirParte_],
+  misDocs:         ['profe', (d, sesion) => docsDe_(profeDe_(sesion))],
+  subirDocEquipo:  ['profe', accSubirDocEquipo_],
   coordCrearGrupo: ['profe', staffCon_('grupos', (d, p, ss) => accCrearGrupo_(d, ss))],
   fichas:          ['profe', accFichas_],
   equipoHoy:       ['profe', staffCon_('equipo', (d, p, ss) => equipoHoy_(ss.s, d.sede))],
@@ -309,6 +321,8 @@ const ACCIONES = {
   avisarEvento:    ['admin', accAvisarEvento_],
   guardarCarpeta:  ['admin', accGuardarCarpeta_],
   aptoEstado:      ['admin', accAptoEstado_],
+  docsEquipo:      ['admin', accDocsEquipo_],
+  revisarDocEquipo: ['admin', accRevisarDocEquipo_],
   equipoHoyAdmin:  ['admin', (d, s) => equipoHoy_(s.s, d.sede)],
   guardarTurnoAdmin: ['admin', accGuardarTurno_],
   borrarTurnoAdmin: ['admin', (d, s) => borrarFila_('Turnos', d.id, s)],
@@ -932,6 +946,7 @@ function accProfeInicio_(d, sesion) {
     fotoObligatoria: CONFIG.fotoParaCerrarTurno.indexOf(rolDe_(p)) >= 0, subioHoy: subioHoy_(p), maxVideoMB: CONFIG.maxVideoMB,
     pendientesFotos: puede_(p, 'aprobarFotos') ? filas_('Publicaciones').filter(x => x.visible === 'Pendiente' && sedes.indexOf(x.sede) >= 0).length : 0,
     abierto: abierto ? { sede: abierto.sede, desde: Utilities.formatDate(abierto.fechaHora, TZ, 'HH:mm') } : null,
+    docsFaltan: docsDe_(p).faltan,
     hoyMarc, liq, cronograma: crono, publicaciones: pubs,
     ubicaciones: sedes.map(id => Object.assign({ id, nombre: CONFIG.sedes[id].nombre }, geo_(id))), hoy
   };
@@ -1392,12 +1407,13 @@ function accTablero_(d, sesion) {
     .sort((a, b) => a.fecha < b.fecha ? 1 : -1);
   const mes = d.periodo || periodoActual_();
   const marc = marcajes_();
+  const docsTodos = filas_('DocsEquipo');
   const profes = filas_('Profes').filter(p => enSede_(sede, p.sede) || sede === 'todas').map(p => {
     const mp = marc.filter(m => m.profeId === p.id);
     const ab = turnoAbierto_(mp);
     return { id: p.id, nombre: p.nombre, email: p.email, whatsapp: p.whatsapp, sede: p.sede, grupos: p.grupos, rol: rolDe_(p), formaPago: p.formaPago, valor: Number(p.valor) || 0,
       activo: esSi_(p.activo), notas: p.notas, adentro: ab ? CONFIG.sedes[ab.sede] ? CONFIG.sedes[ab.sede].nombre + ' desde ' + Utilities.formatDate(ab.fechaHora, TZ, 'HH:mm') : 'sí' : '',
-      liq: liquidarProfe_(p, mes, mp) };
+      liq: liquidarProfe_(p, mes, mp), docs: resumenDocs_(p, docsTodos) };
   });
   const porGrupo = {};
   const semana = semanaActual_(sede === 'todas' ? 'aldea' : sede, hoy);
@@ -2537,4 +2553,85 @@ function normalizarWhatsApp_(tel) {
 function linkWhatsApp_(tel, texto) { return 'https://wa.me/' + normalizarWhatsApp_(tel) + '?text=' + encodeURIComponent(texto || ''); }
 function esc_(s) {
   return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+
+// ======== DOCUMENTACIÓN DEL EQUIPO (para la municipalidad) ========
+function tiposDocs_(p) { const r = rolDe_(p); return CONFIG.docsEquipo.filter(t => !t.roles || t.roles.indexOf(r) >= 0); }
+/** Estado de cada documento de una persona: Falta, Para revisar, Aprobado o Rechazado (manda el último archivo). */
+function docsDe_(p, filas) {
+  const mias = (filas || filas_('DocsEquipo')).filter(x => x.profeId === p.id && x.estado !== 'Borrado');
+  const tipos = tiposDocs_(p).map(t => {
+    const arch = mias.filter(x => x.tipo === t.id).sort((a, b) => new Date(a.fecha) - new Date(b.fecha))
+      .map(x => ({ id: x.id, url: x.archivo, fecha: Utilities.formatDate(new Date(x.fecha), TZ, 'dd/MM'), estado: x.estado, nota: x.nota || '', dato: x.dato || '' }));
+    const ult = arch[arch.length - 1];
+    const estado = !arch.length ? 'Falta' : arch.some(a => a.estado === 'Para revisar') ? 'Para revisar' : ult.estado;
+    const conDato = arch.filter(a => a.dato && a.estado !== 'Rechazado');
+    return { id: t.id, nombre: t.nombre, ayuda: t.ayuda, link: t.link || '', pideDato: t.dato || '', opcional: !!t.opcional, estado,
+      dato: conDato.length ? conDato[conDato.length - 1].dato : '', nota: ult && ult.estado === 'Rechazado' ? ult.nota : '', archivos: arch };
+  });
+  return { tipos, faltan: tipos.filter(t => !t.opcional && (t.estado === 'Falta' || t.estado === 'Rechazado')).length };
+}
+function resumenDocs_(p, filas) {
+  const d = docsDe_(p, filas), req = d.tipos.filter(t => !t.opcional);
+  return { total: req.length, aprobados: req.filter(t => t.estado === 'Aprobado').length, revisar: d.tipos.filter(t => t.estado === 'Para revisar').length, faltan: d.faltan };
+}
+function carpetaDocsEquipo_() {
+  const props = PropertiesService.getScriptProperties();
+  let raiz;
+  try { raiz = props.getProperty('CARPETA_DOCS_EQUIPO') && DriveApp.getFolderById(props.getProperty('CARPETA_DOCS_EQUIPO')); } catch (e) { raiz = null; }
+  if (!raiz) { raiz = DriveApp.createFolder('Escuela de Verano — Documentación del equipo'); props.setProperty('CARPETA_DOCS_EQUIPO', raiz.getId()); }
+  return raiz;
+}
+function accSubirDocEquipo_(d, sesion) {
+  const p = profeDe_(sesion);
+  const t = tiposDocs_(p).filter(x => x.id === d.doc)[0];
+  if (!t) throw new Error('Ese documento no está en tu lista.');
+  if (!d.b64) throw new Error('Elegí la foto o el PDF.');
+  if (t.dato && !limpio_(d.dato) && (!d.parte || d.parte === 1)) throw new Error('Completá: ' + t.dato + '.');
+  const pdf = /pdf/.test(d.tipo || '');
+  const carpeta = subcarpeta_(carpetaDocsEquipo_(), limpio_(p.nombre) || p.id);
+  const nombre = t.nombre.split(' (')[0] + ' - ' + p.nombre + (d.parte ? ' (' + d.parte + ')' : '') + (pdf ? '.pdf' : '.jpg');
+  const file = carpeta.createFile(Utilities.newBlob(Utilities.base64Decode(d.b64), pdf ? 'application/pdf' : 'image/jpeg', nombre));
+  agregar_('DocsEquipo', { id: 'D' + uid_(), fecha: new Date(), profeId: p.id, nombre: p.nombre, sede: p.sede, tipo: t.id, archivo: file.getUrl(), dato: limpio_(d.dato), estado: 'Para revisar', revisadoPor: '', nota: '' });
+  if (!d.parte || d.parte === 1) avisarAdmin_(CONFIG.sedes[p.sede] ? p.sede : 'aldea', '📄 Documento del equipo · ' + p.nombre, '<p><b>' + esc_(p.nombre) + '</b> subió: ' + esc_(t.nombre) + '.</p>' +
+    boton_(file.getUrl(), 'Ver documento', '#16306A') + '<p>Revisalo desde Administración → Equipo → Documentos.</p>');
+  return docsDe_(p);
+}
+function accDocsEquipo_(d, sesion) {
+  const filas = filas_('DocsEquipo');
+  const lista = filas_('Profes').filter(p => esSi_(p.activo) && (sesion.s === 'todas' || enSede_(sesion.s, p.sede)) && (!d.profeId || p.id === d.profeId))
+    .map(p => Object.assign({ id: p.id, nombre: p.nombre, rol: rolDe_(p), whatsapp: p.whatsapp }, docsDe_(p, filas)));
+  return { personas: lista, nomina: nominaMuni_(lista, sesion), carpeta: carpetaDocsEquipo_().getUrl(), urlEquipo: ScriptApp.getService().getUrl() + '?p=profes' };
+}
+/** Nómina del personal como la pide la muni: una fila por persona, con días y horarios concretos (sale de los turnos cargados). */
+function nominaMuni_(lista, sesion) {
+  const turnos = filas_('Turnos'), DN = { lun: 'Lunes', mar: 'Martes', mie: 'Miércoles', jue: 'Jueves', vie: 'Viernes' };
+  const dato = (p, id) => { const t = p.tipos.filter(x => x.id === id)[0]; return t ? t.dato : ''; };
+  return lista.map(p => {
+    const ts = turnos.filter(t => t.personaId === p.id);
+    const dias = {}; ts.forEach(t => String(t.dias || '').split(',').forEach(x => { if (DN[x.trim()]) dias[x.trim()] = 1; }));
+    const horarios = ts.map(t => horaTxt_(t.desde) + ' a ' + horaTxt_(t.hasta) + ' h').filter((h, i, a) => a.indexOf(h) === i);
+    const ens = ['profe', 'coordinador', 'guardavidas'].indexOf(p.rol) >= 0;
+    return {
+      nombre: p.nombre, titulacion: ens ? dato(p, 'titulo') || (p.rol === 'guardavidas' ? 'Guardavidas' : '') : '',
+      rcp: dato(p, 'rcp'), carnetGV: p.rol === 'guardavidas' ? dato(p, 'guardavidas') : '',
+      actividad: (ROLES[p.rol] || ROLES.profe).nombre, dias: DIAS_SEM.filter(x => dias[x]).map(x => DN[x]).join(', '), horarios: horarios.join(' / ')
+    };
+  });
+}
+function accRevisarDocEquipo_(d, sesion) {
+  const x = filas_('DocsEquipo').filter(r => r.id === d.id)[0];
+  if (!x) throw new Error('No encuentro ese documento.');
+  if (sesion.s !== 'todas' && x.sede !== sesion.s && x.sede !== 'ambas') throw new Error('Es de la otra sede.');
+  const estado = { Aprobado: 'Aprobado', Rechazado: 'Rechazado', Borrado: 'Borrado' }[d.estado];
+  if (!estado) throw new Error('Estado inválido.');
+  actualizar_('DocsEquipo', x._fila, { estado, revisadoPor: sesion.quien || 'Administración', nota: limpio_(d.nota) });
+  if (estado === 'Rechazado') {
+    const p = filas_('Profes').filter(r => r.id === x.profeId)[0];
+    const t = CONFIG.docsEquipo.filter(r => r.id === x.tipo)[0];
+    if (p && p.email) try { enviarMail_(p.email, '📄 Hay que volver a subir un documento', '<p>¡Hola ' + esc_(primerNombre_(p.nombre)) + '! Necesitamos que vuelvas a subir: <b>' + esc_(t ? t.nombre : x.tipo) + '</b>.</p>' +
+      (d.nota ? '<p>Motivo: ' + esc_(d.nota) + '</p>' : '') + boton_(ScriptApp.getService().getUrl() + '?p=profes', 'Abrir la app del equipo', '#2F4A38') + '<p>Lo encontrás en Más → Mis documentos.</p>', CONFIG.sedes[p.sede] ? p.sede : ''); } catch (e) { Logger.log(e); }
+  }
+  return { ok: true };
 }

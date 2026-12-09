@@ -1084,7 +1084,7 @@ function tabsEquipo() {
 }
 function vProfe(tab) {
   const tabs = tabsEquipo();
-  const extra = ['semana', 'horas', 'pileta', 'salud', 'contenido'];
+  const extra = ['semana', 'horas', 'pileta', 'salud', 'contenido', 'docs'];
   if (!tabs.some(t => t[0] === tab) && !extra.includes(tab)) tab = 'hoy';
   prTab = tab;
   const activa = tabs.some(t => t[0] === tab) ? tab : 'mas';
@@ -1092,7 +1092,7 @@ function vProfe(tab) {
     ${LS.get('tok_admin') && puede('plata') ? `<button onclick="location.href=PUB.url+'?p=admin'">Admin</button>` : ''}<button onclick="profeCargar()">↻</button></header>
   <div class="wrap" id="prCuerpo"></div>
   <nav class="nav">${tabs.map(t => `<button class="${t[0] === activa ? 'on' : ''}" onclick="vProfe('${t[0]}');scrollTo(0,0)"><i>${t[1]}</i>${t[2]}</button>`).join('')}</nav>`);
-  ({ hoy: pHoy, asis: pAsis, subir: pSubir, semana: pSemana, horas: pHoras, equipo: pEquipo, pileta: () => pFichas('pileta'), salud: () => pFichas('salud'), mas: pMas, contenido: pContenido })[tab]();
+  ({ hoy: pHoy, asis: pAsis, subir: pSubir, semana: pSemana, horas: pHoras, equipo: pEquipo, pileta: () => pFichas('pileta'), salud: () => pFichas('salud'), mas: pMas, contenido: pContenido, docs: pDocs })[tab]();
 }
 function pMas() {
   const item = (tab, ic, t, d) => `<button class="opcion" style="width:100%;text-align:left" onclick="vProfe('${tab}');scrollTo(0,0)"><span style="font-size:26px">${ic}</span><div><b>${t}</b><div class="muted chico">${d}</div></div></button>`;
@@ -1102,6 +1102,7 @@ function pMas() {
     ${puede('salud') ? item('salud', '🩺', 'Fichas de salud del día', 'Alergias, medicación y contacto de emergencia') : ''}
     ${puede('pileta') ? item('pileta', '🛟', 'Lista de pileta', 'Quién sabe nadar, por grupo') : ''}
     ${item('horas', '💰', 'Mis horas', 'Lo que trabajaste y lo que te toca cobrar')}
+    ${item('docs', '📄', 'Mis documentos' + (PR.docsFaltan ? ' (faltan ' + PR.docsFaltan + ')' : ''), 'DNI, ficha médica, RCP y lo que pide la muni')}
     ${LS.get('tok_admin') && puede('plata') ? `<a class="btn full" href="${PUB.url}?p=admin" style="margin-top:12px">🗂️ Ir a Administración</a>` : ''}`;
 }
 function pHoy() {
@@ -1109,6 +1110,8 @@ function pHoy() {
   const sinUbic = PR.ubicaciones.every(u => !u.lat);
   $('#prCuerpo').innerHTML = `
     <p class="muted" style="margin-top:16px">${fLarga(PR.hoy)} · ${PR.profe.sedes.map(s => esc(sede(s).nombre)).join(' / ')}</p>
+    ${PR.docsFaltan ? `<div class="banner" style="background:#FFF0CC;color:#8A5A00">📄 <b>Te ${PR.docsFaltan === 1 ? 'falta 1 documento' : 'faltan ' + PR.docsFaltan + ' documentos'}</b> para presentar en la municipalidad.
+      <div style="margin-top:8px"><button class="btn sm" onclick="vProfe('docs');scrollTo(0,0)">Subir mis documentos</button></div></div>` : ''}
     ${PR.turnosHoy.length ? `<div class="banner">🕘 <b>Tu turno hoy:</b> ${PR.turnosHoy.map(t => esc(t.desde) + ' a ' + esc(t.hasta) + (t.tarea ? ' · ' + esc(t.tarea) : '') + (PR.profe.sedes.length > 1 ? ' · ' + esc(sede(t.sede).nombre) : '')).join(' / ')}</div>` : ''}
     ${ab && PR.fotoObligatoria && !PR.subioHoy ? `<div class="banner" style="background:#FFF0CC;color:#8A5A00">📸 <b>Antes de irte</b>, subí al menos una foto o video de los chicos y las actividades de hoy. Sin eso no se puede cerrar el turno.
       <div style="margin-top:8px"><button class="btn sm" onclick="vProfe('subir')">Subir fotos o videos</button></div></div>` : ''}
@@ -1571,6 +1574,84 @@ function revisarComp(btn, id, aprobar) {
 }
 const rolTxt = id => { const r = (A ? A.roles : []).find(x => x.id === id); return r ? r.emoji + ' ' + r.nombre : id; };
 let FROL = '';
+/* ---- Documentación del equipo (para la muni) ---- */
+const chipDoc = e => `<span class="chip ${({ Aprobado: 'ok', Rechazado: 'mal', Falta: 'mal' })[e] || ''}">${({ Aprobado: '✓ Aprobado', Rechazado: 'Volver a subir', Falta: 'Falta', 'Para revisar': 'En revisión' })[e] || esc(e)}</span>`;
+let MDOCS = null;
+function pDocs() {
+  $('#prCuerpo').innerHTML = '<div class="vacio"><span class="spin"></span></div>';
+  api('misDocs', {}, 'profe').then(r => { MDOCS = r; pintarDocs(); }).catch(e => { $('#prCuerpo').innerHTML = '<div class="vacio">' + esc(e.message) + '</div>'; });
+}
+function pintarDocs() {
+  const r = MDOCS;
+  $('#prCuerpo').innerHTML = `<h2 class="serif" style="font-size:30px;margin-top:16px">Mis documentos</h2>
+    <p class="muted">Los pide la Municipalidad para habilitar la escuela. Sacale una foto clara a cada uno (o subí el PDF). Lo revisa la administración.</p>
+    ${r.faltan ? `<div class="banner" style="background:#FFF0CC;color:#8A5A00">📄 Te ${r.faltan === 1 ? 'falta 1' : 'faltan ' + r.faltan}.</div>` : `<div class="banner">✅ ¡Tenés todo subido! Gracias.</div>`}
+    ${r.tipos.map(t => `<div class="card"><div class="fila"><h3 class="crece" style="margin:0">${esc(t.nombre)}</h3>${chipDoc(t.estado)}</div>
+      <p class="muted chico" style="margin:6px 0">${esc(t.ayuda)}</p>
+      ${t.link ? `<a class="btn xs claro" target="_blank" href="${esc(t.link)}">⬇️ Descargar el formulario</a>` : ''}
+      ${t.nota ? `<div class="banner" style="background:#FDE2DF;color:#8A1F11">Motivo: ${esc(t.nota)}</div>` : ''}
+      ${t.dato ? `<div class="muted chico">${esc(t.pideDato)}: <b>${esc(t.dato)}</b></div>` : ''}
+      ${t.archivos.filter(a => a.estado !== 'Rechazado').map(a => `<div class="lista-item"><a class="crece" target="_blank" href="${esc(a.url)}">📎 Subido el ${esc(a.fecha)}</a>${chipDoc(a.estado)}</div>`).join('')}
+      ${t.estado === 'Aprobado' ? '' : `${t.pideDato ? `<label>${esc(t.pideDato)}</label><input id="dd_${t.id}" value="${esc(t.dato)}" placeholder="${/fecha/i.test(t.pideDato) ? 'dd/mm/aaaa' : ''}">` : ''}
+      <label class="btn full claro" style="margin-top:8px">📷 ${t.archivos.length ? 'Subir otra foto o archivo' : 'Subir foto o PDF'}
+        <input type="file" accept="image/*,application/pdf" multiple hidden onchange="subirDoc('${t.id}', this)"></label>
+      <div id="dp_${t.id}" class="muted chico"></div>`}</div>`).join('')}`;
+}
+async function subirDoc(doc, inp) {
+  const files = [...inp.files]; if (!files.length) return;
+  const dEl = $('#dd_' + doc), dato = dEl ? dEl.value.trim() : '', box = $('#dp_' + doc);
+  const t = MDOCS.tipos.find(x => x.id === doc);
+  if (t.pideDato && !dato) { inp.value = ''; toast('Completá: ' + t.pideDato, true); return dEl.focus(); }
+  try {
+    let r;
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i], pdf = /pdf/.test(f.type);
+      if (f.size > 20 * 1024 * 1024) throw new Error('El archivo es muy pesado (máx. 20 MB).');
+      box.innerHTML = '<span class="spin"></span> Subiendo ' + (files.length > 1 ? (i + 1) + ' de ' + files.length : '') + '…';
+      r = await api('subirDocEquipo', { doc, dato, tipo: pdf ? 'application/pdf' : 'image/jpeg', b64: pdf ? await b64De(f) : await achicar(f), parte: files.length > 1 ? i + 1 : '' }, 'profe');
+    }
+    MDOCS = r; PR.docsFaltan = r.faltan; toast('¡Subido! Lo revisa la administración ✓'); pintarDocs();
+  } catch (e) { box.innerHTML = ''; inp.value = ''; toast(e.message, true); }
+}
+// Admin: revisión
+let DOCS_A = null;
+function aDocs(profeId) {
+  modal('<div class="vacio"><span class="spin"></span></div>');
+  api('docsEquipo', {}, 'admin').then(r => { DOCS_A = r; pintarDocsA(profeId); }).catch(e => modal('<p>' + esc(e.message) + '</p>'));
+}
+function pintarDocsA(profeId) {
+  const r = DOCS_A, ps = r.personas.filter(p => !profeId || p.id === profeId);
+  const tot = r.personas.reduce((a, p) => (p.tipos.forEach(t => { a.t++; if (t.estado === 'Aprobado') a.ok++; if (t.estado === 'Para revisar') a.rev++; }), a), { t: 0, ok: 0, rev: 0 });
+  modal(`<h2 class="serif">📄 Documentación ${profeId && ps[0] ? '· ' + esc(ps[0].nombre) : 'del equipo'}</h2>
+    ${profeId ? `<button class="btn xs claro" onclick="pintarDocsA()">Ver todo el equipo</button>` : `<div class="kpis"><div class="kpi"><span>Aprobados</span><b>${tot.ok}/${tot.t}</b></div><div class="kpi"><span>Para revisar</span><b>${tot.rev}</b></div></div>
+    <div class="fila"><a class="btn xs claro" target="_blank" href="${esc(r.carpeta)}">📁 Carpeta en Drive</a><button class="btn xs claro" onclick="nominaMuni()">📋 Nómina para la muni</button>
+    <button class="btn xs claro" onclick="copiarAvisoDocs(this)">📲 Copiar aviso para el grupo</button></div>`}
+    ${ps.map(p => `<div class="card"><div class="fila"><h3 class="crece" style="margin:0">${esc(p.nombre)}</h3><span class="muted chico">${esc(rolTxt(p.rol))}</span>
+      ${p.faltan && p.whatsapp ? `<a class="btn xs wa" target="_blank" href="${wa(p.whatsapp, '¡Hola ' + p.nombre.split(' ')[0] + '! Te faltan subir documentos para la muni: ' + p.tipos.filter(t => t.estado === 'Falta' || t.estado === 'Rechazado').map(t => t.nombre).join(', ') + '. Los subís desde la app del equipo → Más → Mis documentos: ' + r.urlEquipo)}">Pedir</a>` : ''}</div>
+      ${p.tipos.map(t => `<div class="lista-item" style="flex-wrap:wrap"><b class="crece">${esc(t.nombre)}${t.dato ? ` <span class="muted chico">· ${esc(t.dato)}</span>` : ''}</b>${chipDoc(t.estado)}
+        ${t.archivos.filter(a => a.estado !== 'Rechazado').map(a => `<div class="fila" style="width:100%;margin:4px 0 0"><a class="crece chico" target="_blank" href="${esc(a.url)}">📎 ${esc(a.fecha)}${a.dato ? ' · ' + esc(a.dato) : ''}</a>
+          ${a.estado === 'Para revisar' ? `<button class="btn xs" onclick="revDoc('${a.id}','Aprobado',this,'${profeId || ''}')">✓ Aprobar</button><button class="btn xs claro" onclick="revDoc('${a.id}','Rechazado',this,'${profeId || ''}')">✕ Rechazar</button>` : `<span class="muted chico">${esc(a.estado)}</span>`}</div>`).join('')}</div>`).join('')}</div>`).join('') || '<div class="vacio">No hay personas activas.</div>'}`);
+}
+function revDoc(id, estado, btn, profeId) {
+  let nota = '';
+  if (estado === 'Rechazado') {
+    const caja = btn.parentNode; if (!caja.querySelector('.motivo')) { caja.insertAdjacentHTML('afterend', `<div class="fila motivo" style="width:100%"><input class="crece" placeholder="Motivo (ej.: se ve borroso)"><button class="btn xs" onclick="revDoc('${id}','Rechazado2',this,'${profeId}')">Enviar</button></div>`); return; }
+  }
+  if (estado === 'Rechazado2') { nota = btn.previousElementSibling.value.trim(); estado = 'Rechazado'; }
+  conBoton(btn, async () => { await api('revisarDocEquipo', { id, estado, nota }, 'admin'); toast(estado === 'Aprobado' ? 'Aprobado ✓' : 'Rechazado: le avisamos por mail'); aDocs(profeId || undefined); });
+}
+function copiarAvisoDocs(btn) {
+  const t = '📄 *Documentación para la muni*\nChicos, necesitamos que cada uno suba sus documentos (DNI, ficha médica firmada por un médico, certificado de RCP y primeros auxilios, y título o carnet de guardavidas según corresponda).\nSe suben desde la app del equipo → Más → Mis documentos: ' + DOCS_A.urlEquipo + '\n¡Gracias! 🙌';
+  navigator.clipboard.writeText(t).then(() => toast('Copiado ✓')).catch(() => toast('No se pudo copiar', true));
+}
+function nominaMuni() {
+  const n = DOCS_A.nomina, cols = [['nombre', 'Nombre y apellido'], ['titulacion', 'Titulación'], ['rcp', 'Fecha RCP / 1º aux.'], ['carnetGV', 'Fecha carnet guardavidas'], ['actividad', 'Actividad'], ['dias', 'Días'], ['horarios', 'Horarios']];
+  const tsv = [cols.map(c => c[1]).join('\t')].concat(n.map(f => cols.map(c => f[c[0]] || '').join('\t'))).join('\n');
+  modal(`<h2 class="serif">📋 Nómina del personal</h2><p class="muted chico">Como la pide la muni: una fila por persona, con días y horarios concretos (salen de los turnos cargados). La titulación va solo para quienes dan actividades, guardavidas y médico. Copiala y pegala en la planilla o el Word del formulario.</p>
+    <div style="overflow-x:auto"><table class="t" style="font-size:13px"><tr>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr>${n.map(f => `<tr>${cols.map(c => `<td>${esc(f[c[0]] || '—')}</td>`).join('')}</tr>`).join('')}</table></div>
+    <div class="fila"><button class="btn" onclick="navigator.clipboard.writeText(NOM_TSV).then(()=>toast('Copiada: pegala en una planilla ✓')).catch(()=>toast('No se pudo copiar',true))">Copiar tabla</button><button class="btn claro" onclick="pintarDocsA()">Volver</button></div>`);
+  window.NOM_TSV = tsv;
+}
 function aProfes() {
   const lista = A.profes.filter(p => !FROL || p.rol === FROL);
   const tot = lista.reduce((a, p) => (a.d += p.liq.devengado, a.p += p.liq.pagado, a), { d: 0, p: 0 });
@@ -1578,13 +1659,14 @@ function aProfes() {
     <h2 class="serif" style="font-size:30px;margin-top:22px">Personas y pagos</h2>
     <div class="fila"><div class="crece"><label>Quincena</label>${selPeriodo(A.mes, "aMes=this.value;adminCargar('profes')")}</div>
     <div class="crece"><label>Rol</label><select onchange="FROL=this.value;aProfes()"><option value="">Todos</option>${A.roles.map(r => `<option value="${r.id}" ${r.id === FROL ? 'selected' : ''}>${r.emoji} ${esc(r.nombre)}</option>`).join('')}</select></div>
-    <button class="btn" style="margin-top:28px" onclick="formProfe()">+ Persona</button></div>
+    <button class="btn" style="margin-top:28px" onclick="formProfe()">+ Persona</button><button class="btn claro" style="margin-top:28px" onclick="aDocs()">📄 Documentación muni</button></div>
     <div class="kpis"><div class="kpi"><span>A pagar en la quincena</span><b>${pesos(tot.d)}</b></div><div class="kpi"><span>Pagado</span><b>${pesos(tot.p)}</b></div><div class="kpi"><span>Debemos</span><b style="color:var(--mal)">${pesos(tot.d - tot.p)}</b></div></div>
     ${lista.map(p => `<div class="card" style="${p.activo ? '' : 'opacity:.55'}"><div class="fila"><div class="crece"><h3 style="margin:0">${esc(p.nombre)} ${p.adentro ? '<span class="chip ok">Adentro</span>' : ''}</h3>
       <div class="muted chico"><b>${esc(rolTxt(p.rol))}</b> · ${esc(nomSede(p.sede))} · ${esc(String(p.grupos || '').split(',').filter(Boolean).map(nGrupo).join(', ') || 'sin grupo')} · ${esc(PUB.formasPago[p.formaPago] || p.formaPago)} ${pesos(p.valor)}</div></div>
       <button class="btn xs claro" onclick="formProfe('${p.id}')">Editar</button></div>
       <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div class="kpi"><span>${p.liq.forma === 'hora' ? 'Horas' : 'Días'}</span><b>${p.liq.forma === 'hora' ? String(p.liq.horas).replace('.', ',') : p.liq.dias}</b>${p.liq.feriados ? `<span style="text-transform:none">+${p.liq.feriados} feriado</span>` : ''}${p.liq.faltas ? `<span style="text-transform:none;color:var(--mal)">${p.liq.faltas} falta${p.liq.faltas > 1 ? 's' : ''}</span>` : ''}</div><div class="kpi"><span>Le toca</span><b>${pesos(p.liq.devengado)}</b></div><div class="kpi"><span>Pagado</span><b>${pesos(p.liq.pagado)}</b></div><div class="kpi"><span>Debemos</span><b style="color:${p.liq.saldo > 0 ? 'var(--mal)' : 'inherit'}">${pesos(p.liq.saldo)}</b></div></div>
       <div class="fila"><button class="btn xs" onclick="formPagoProfe('${p.id}')">Registrar pago</button><button class="btn xs claro" onclick="verTurnos('${p.id}')">Horas del mes</button><button class="btn xs claro" onclick="formMarcaje('${p.id}')">Marcaje a mano</button>
+      ${p.docs ? `<button class="btn xs claro" onclick="aDocs('${p.id}')">📄 Docs ${p.docs.aprobados}/${p.docs.total}${p.docs.revisar ? ' · ' + p.docs.revisar + ' para revisar' : ''}</button>` : ''}
       ${p.whatsapp ? `<a class="btn xs wa" target="_blank" href="${wa(p.whatsapp, 'Hola ' + p.nombre.split(' ')[0] + '!')}">WhatsApp</a>` : ''}</div></div>`).join('') || '<div class="vacio">Sumá a cada persona del equipo con su mail: entran a la app con ese mail.</div>'}`;
   EQ = { rol: 'admin' }; eqCargar();
 }
