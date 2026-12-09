@@ -15,6 +15,8 @@ import { GuionSeguridad, Seguridad, duracionSeguridad } from "./Seguridad";
 import seguridad from "../guiones/seguridad-pileta.json";
 import { Contador, GuionContador, duracionContador } from "./Contador";
 import contador from "../guiones/contador-familias.json";
+import { Alerta, GuionAlerta, duracionAlerta } from "./Alerta";
+import alerta from "../guiones/alerta-reunion.json";
 
 // Acá se "registran" los videos. Cada <Composition> aparece en el Estudio.
 export const RemotionRoot: React.FC = () => {
@@ -95,6 +97,15 @@ export const RemotionRoot: React.FC = () => {
       fps={FPS}
       durationInFrames={duracionContador()}
       defaultProps={contador as GuionContador}
+    />
+    <Composition
+      id="Alerta"
+      component={Alerta}
+      width={ANCHO}
+      height={ALTO}
+      fps={FPS}
+      durationInFrames={duracionAlerta()}
+      defaultProps={alerta as GuionAlerta}
     />
     </>
   );
