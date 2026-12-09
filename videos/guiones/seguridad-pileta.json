@@ -1,0 +1,26 @@
+{
+ "ceja": "SEGURIDAD EN LA PILETA",
+ "titulo": "Al agua,\ntranquilos",
+ "cierre": "Pileta todos los días,\nsiempre cuidada",
+ "puntos": [
+  {
+   "clip": "seg-pileta-0.mp4",
+   "texto": "2 guardavidas a la mañana y 1 a la tarde"
+  },
+  {
+   "clip": "seg-pileta-1.mp4",
+   "texto": "Pileta chica para los más chicos"
+  },
+  {
+   "clip": "seg-pileta-2.mp4",
+   "texto": "Entran por grupo, siempre con su profe"
+  },
+  {
+   "clip": "seg-pileta-3.mp4",
+   "texto": "Nadie entra al agua sin guardavidas"
+  }
+ ],
+ "intro": 1.8,
+ "punto": 2.6,
+ "final": 2.6
+}

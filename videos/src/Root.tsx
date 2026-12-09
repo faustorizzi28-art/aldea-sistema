@@ -11,6 +11,8 @@ import { GuionPropio, VideoPropio, duracionPropio } from "./VideoPropio";
 import propio from "../guiones/propio-escuela-verano.json";
 import { GuionTension, Tension, duracionTension } from "./Tension";
 import tension from "../guiones/tension-escuela-verano.json";
+import { GuionSeguridad, Seguridad, duracionSeguridad } from "./Seguridad";
+import seguridad from "../guiones/seguridad-pileta.json";
 
 // Acá se "registran" los videos. Cada <Composition> aparece en el Estudio.
 export const RemotionRoot: React.FC = () => {
@@ -70,6 +72,17 @@ export const RemotionRoot: React.FC = () => {
       durationInFrames={duracionTension(tension as GuionTension)}
       defaultProps={tension as GuionTension}
       calculateMetadata={({ props }) => ({ durationInFrames: duracionTension(props) })}
+    />
+    {/* Historias de seguridad para las familias (--props=guiones/seguridad-*.json) */}
+    <Composition
+      id="Seguridad"
+      component={Seguridad}
+      width={ANCHO}
+      height={ALTO}
+      fps={FPS}
+      durationInFrames={duracionSeguridad(seguridad as GuionSeguridad)}
+      defaultProps={seguridad as GuionSeguridad}
+      calculateMetadata={({ props }) => ({ durationInFrames: duracionSeguridad(props) })}
     />
     </>
   );
