@@ -1479,9 +1479,31 @@ function aInicio() {
       <a class="btn xs wa" target="_blank" href="${esc(i.wa)}">WhatsApp</a><button class="btn xs claro" onclick="recordar(this,'${i.id}','renovacion')">Mail</button></div>`).join('') : '<p class="muted">Nadie por ahora. 🎉</p>'}
       <p class="muted chico" style="margin-bottom:0">A estas familias les llega solo un mail para renovar, con descuento, unos días antes de terminar.</p></div>
     <div class="card"><h3>💸 Deben (${A.deudas.length})</h3>${A.deudas.slice(0, 12).map(htmlDeuda).join('') || '<p class="muted">Todo al día.</p>'}${A.deudas.length > 12 ? `<button class="btn claro full" onclick="vAdmin('cobros')">Ver todas</button>` : ''}</div>
+    ${cardEdades()}
     ${ocup}
     <div class="card"><h3>👥 Equipo ahora</h3>${A.profes.filter(p => p.adentro).map(p => `<div class="lista-item"><span class="chip ok">Adentro</span><b class="crece">${esc(p.nombre)} <span class="muted chico">${esc(rolTxt(p.rol))}</span></b><span class="muted chico">${esc(p.adentro)}</span></div>`).join('') || '<p class="muted">Nadie marcó entrada.</p>'}
       <button class="btn claro full" style="margin-top:8px" onclick="vAdmin('profes')">Ver quién falta y los turnos</button></div>`;
+}
+/* ---- Chicos por edad (para responder "¿cuántos de 11 hay?") ---- */
+function cardEdades() {
+  const s = sedesVis()[0], hoy = A.hoy, prox = (s ? s.semanas : []).filter(w => w.dias[w.dias.length - 1] >= hoy);
+  setTimeout(pintarEdades, 0);
+  return `<div class="card"><h3>🎂 Chicos por edad</h3><label>¿Cuándo?</label><select id="edSem" onchange="pintarEdades()"><option value="">Toda la temporada</option>${prox.map((w, k) => `<option value="${w.id}" ${k === 0 ? 'selected' : ''}>Semana del ${fCorta(w.dias[0])}${w.tematica ? ' · ' + esc(w.tematica.titulo) : ''}</option>`).join('')}</select><div id="edCuerpo" style="margin-top:8px"></div></div>`;
+}
+function pintarEdades() {
+  const box = $('#edCuerpo'); if (!box) return;
+  const sid = val('edSem'), s = sedesVis()[0], w = sid && s ? s.semanas.find(x => x.id === sid) : null;
+  const cs = {}; A.chicos.forEach(c => cs[c.id] = c);
+  const vistos = {}, porEdad = {};
+  A.inscripciones.filter(i => i.estado !== 'Cancelada' && i.modalidad !== 'Evento' && i.modalidad !== 'Cargo' && (!w || (i.dias || []).some(d => w.dias.includes(d)))).forEach(i => {
+    if (vistos[i.chicoId]) return; vistos[i.chicoId] = 1;
+    const c = cs[i.chicoId] || {}, ref = w ? w.dias[0] : (i.desde > A.hoy ? i.desde : A.hoy);
+    const e = c.nacimiento ? edadEn(String(c.nacimiento).slice(0, 10), ref) : null;
+    (porEdad[e === null ? 'x' : e] = porEdad[e === null ? 'x' : e] || []).push(i.chico);
+  });
+  const ks = Object.keys(porEdad).sort((a, b) => (a === 'x') - (b === 'x') || a - b), tot = Object.keys(vistos).length;
+  box.innerHTML = ks.map(k => `<details class="lista-item" style="display:block"><summary style="cursor:pointer;display:flex;gap:8px"><b class="crece">${k === 'x' ? 'Sin fecha de nacimiento' : k + (k === '1' ? ' año' : ' años')}</b><b>${porEdad[k].length}</b></summary><div class="muted chico" style="margin-top:4px">${porEdad[k].map(esc).join(', ')}</div></details>`).join('')
+    + `<p class="muted chico" style="margin:8px 0 0">Total: <b>${tot}</b> chicos ${w ? 'esa semana (edad al lunes)' : 'en toda la temporada (edad al empezar)'}. Tocá una edad para ver los nombres.</p>`;
 }
 function crearGrupo(btn, sedeId, base) {
   conBoton(btn, async () => { const g = await api('crearGrupo', { sede: sedeId, base }, 'admin'); PUB = Object.assign(PUB, { grupos: (await api('publico')).grupos }); toast('Grupo ' + g.nombre + ' creado ✓'); adminCargar(); });
@@ -1938,12 +1960,51 @@ function aMails() {
     <label>Asunto</label><input type="text" id="mlA">
     <label>Mensaje</label><textarea id="mlM" style="min-height:160px"></textarea>
     <div class="fila" style="margin-top:12px"><button class="btn claro" onclick="mandarMail(this,true)">Mandarme una prueba</button><button class="btn" onclick="if(confirm('¿Mandar a todas las familias del filtro?'))mandarMail(this,false)">Enviar</button></div></div>
+    <div class="card"><h3>📲 WhatsApp a las familias, uno por uno</h3>
+      <p class="muted chico">WhatsApp no deja mandar masivo gratis. Acá armás el mensaje una vez y después tocás <b>Enviar</b> en cada familia: se abre WhatsApp con el texto listo y solo apretás enviar. <b>{nombre}</b> se cambia por el nombre del adulto y <b>{chicos}</b> por el de sus hijos.</p>
+      <div class="grid2"><div><label>A quién</label><select id="waD"><option value="activas">Familias con días por delante</option><option value="inscriptas">Todas las familias inscriptas</option><option value="deudores">Las que deben</option></select></div>
+      <div><label>Grupo</label><select id="waG"><option value="todos">Todos</option>${PUB.grupos.filter(g => A.sede === 'todas' || !g.sede || g.sede === A.sede).map(g => `<option value="${g.id}">${g.emoji} ${esc(g.nombre)}</option>`).join('')}</select></div></div>
+      <label>Mensaje</label><textarea id="waM" style="min-height:150px">${esc(LS.get('waTexto', WA_REUNION))}</textarea>
+      <button class="btn full" style="margin-top:10px" onclick="LS.set('waTexto',document.getElementById('waM').value);armarWA()">Armar la lista</button>
+      <div id="waLista" style="margin-top:10px"></div></div>
     <div class="card"><h3>Avisos automáticos</h3><ul class="chico" style="padding-left:18px">
       <li><b>Al inscribirse:</b> resumen, datos de pago y link a su cuenta. A la administración le llega el aviso con botón de WhatsApp.</li>
       <li><b>2 días antes de que termine:</b> mail para renovar con descuento y la temática que viene.</li>
       <li><b>Deudas:</b> recordatorio cada 3 días a quienes ya empezaron o empiezan en 3 días.</li>
       <li><b>Domingos 18 h:</b> la temática y el cronograma de la semana siguiente.</li>
       <li><b>Todos los días 8 h:</b> resumen a la administración con vencimientos, deudas y botones de WhatsApp.</li></ul></div>`;
+}
+const WA_REUNION = '¡Hola {nombre}! 👋 Te escribo de la Escuela de Verano Aldea de Valle.\n\nTe esperamos en la *reunión de familias* este *viernes 11/12 a las 18 h* en la escuela. Vamos a contar cómo es cada día, qué tienen que llevar {chicos} y cómo se usa la app.\n\nEs importante que venga al menos un adulto por familia. ¡Cualquier duda escribime por acá! 😊';
+function waNorm(tel) {
+  let n = String(tel || '').replace(/\D/g, '');
+  if (n.indexOf('00') === 0) n = n.slice(2);
+  if (n.indexOf('54') === 0) n = n.slice(2);
+  if (n.indexOf('9') === 0 && n.length === 11) n = n.slice(1);
+  if (n.indexOf('0') === 0) n = n.slice(1);
+  if (n.length === 12) [2, 3, 4].some(a => { if (n.substr(a, 2) === '15') { n = n.slice(0, a) + n.slice(a + 2); return true; } return false; });
+  return n.length === 10 ? '549' + n : String(tel || '').replace(/\D/g, '');
+}
+function armarWA() {
+  const msg = document.getElementById('waM').value, a = val('waD'), g = val('waG'), fams = {};
+  A.inscripciones.filter(i => i.estado !== 'Cancelada' && i.modalidad !== 'Cargo' && (g === 'todos' || i.grupo === g) && (a !== 'activas' || i.hasta >= A.hoy) && (a !== 'deudores' || i.saldo > 0)).forEach(i => {
+    const f = fams[i.familiaId] = fams[i.familiaId] || { id: i.familiaId, adulto: i.adulto, tel: i.whatsapp, chicos: [] };
+    const n = String(i.chico || '').split(' ')[0]; if (n && !f.chicos.includes(n)) f.chicos.push(n);
+  });
+  const L = Object.values(fams).sort((x, y) => String(x.adulto).localeCompare(y.adulto));
+  const clave = 'waEnv_' + msg.length + '_' + msg.slice(0, 40), hechos = LS.get(clave, []);
+  const y = arr => arr.length > 1 ? arr.slice(0, -1).join(', ') + ' y ' + arr[arr.length - 1] : (arr[0] || 'los chicos');
+  WA_CLAVE = clave;
+  $('#waLista').innerHTML = `<p class="chico"><b id="waCuenta">${hechos.filter(h => L.some(f => f.id === h)).length}</b> de ${L.length} familias enviadas.</p>` + L.map(f => {
+    const txt = msg.split('{nombre}').join(String(f.adulto || '').split(' ')[0]).split('{chicos}').join(y(f.chicos));
+    return `<div class="lista-item" style="${hechos.includes(f.id) ? 'opacity:.5' : ''}"><div class="crece"><b>${esc(f.adulto || 'Sin nombre')}</b><div class="muted chico">${esc(f.chicos.join(', '))}${f.tel ? '' : ' · <b style="color:var(--mal)">sin WhatsApp</b>'}</div></div>
+      ${f.tel ? `<a class="btn xs wa" target="_blank" rel="noopener" href="https://wa.me/${waNorm(f.tel)}?text=${encodeURIComponent(txt)}" onclick="waHecho(this,'${f.id}')">${hechos.includes(f.id) ? '✓ Enviado' : 'Enviar'}</a>` : ''}</div>`;
+  }).join('') + (L.length ? '<p class="muted chico">Las ya enviadas quedan grises en este celu. Si cambiás el mensaje, la lista arranca de cero.</p>' : '<p class="muted">No hay familias con ese filtro.</p>');
+}
+let WA_CLAVE = '';
+function waHecho(el, id) {
+  const h = LS.get(WA_CLAVE, []); if (!h.includes(id)) { h.push(id); LS.set(WA_CLAVE, h); }
+  el.textContent = '✓ Enviado'; el.closest('.lista-item').style.opacity = .5;
+  const c = $('#waCuenta'); if (c) c.textContent = h.length;
 }
 function mandarMail(btn, prueba) {
   conBoton(btn, async () => { const r = await api('mailMasivo', { sede: val('mlS'), a: val('mlD'), grupo: val('mlG'), asunto: val('mlA'), mensaje: document.getElementById('mlM').value, prueba }, 'admin'); toast(prueba ? 'Te llegó la prueba ✓' : 'Enviado a ' + r.enviados + ' familias ✓'); });
