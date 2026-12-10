@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101114">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi Timer">
+<title>Mi Timer de intervalos</title>
+<meta name="claude:search" content="Timer de intervalos para entrenar, sin publicidad. Elegís trabajo, descanso, rondas y series, y suena un pitido y una voz en cada cambio. Pantalla oscura con un número gigante y un anillo de color que cambia según la fase, como un reloj de gimnasio o un timer Tabata o HIIT.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: directo, de gimnasio, cero adornos: se lee a 2 metros con la transpiración en los ojos.
+   IDEA: el reloj de pared de un box de crossfit: dígitos enormes y un color por fase.
+   PICTURE: el anillo de cuenta regresiva que se vacía, con el tiempo gigante adentro.
+   COLOUR and TYPE: fondo grafito, verde lima = trabajo, azul = descanso, ámbar = preparación; Oswald para números, Inter para texto.
+   LAYOUT: una columna; arriba rutinas rápidas, al medio el editor, abajo el botón grande. Al iniciar, pantalla completa del reloj. */
+:root{color-scheme:dark;--bg:#101114;--card:#1b1d22;--line:#2a2d34;--ink:#f3f4f6;--mute:#9aa0aa;
+--work:#b6f23a;--rest:#3aa8ff;--prep:#ffb23a;--done:#ff5d73;--ph:var(--prep)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+body{padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+.wrap{max-width:520px;margin:0 auto}
+h1{font:700 34px/1.05 Oswald,Impact,sans-serif;margin:6px 0 2px;letter-spacing:.01em}
+.sub{color:var(--mute);margin:0 0 18px;font-size:15px}
+h2{font:600 13px/1 Inter,sans-serif;color:var(--mute);margin:22px 0 10px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--work);outline-offset:2px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chip{flex:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;text-align:left;min-height:56px;position:relative}
+.chip b{display:block;font:600 18px/1.1 Oswald,sans-serif}
+.chip span{font-size:13px;color:var(--mute)}
+.chip.on{border-color:var(--work);box-shadow:0 0 0 1px var(--work) inset}
+.chip .x{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;background:#3a3d45;font-size:14px;line-height:24px;display:none}
+.chip.mine .x{display:block}
+.rows{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}.row[hidden]{display:none}
+.row .lb{font-weight:600}.row .lb small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.row i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:1px}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:44px;height:44px;border-radius:12px;background:#262930;font-size:24px;line-height:1}
+.step button:active{background:#33373f}
+.step output{font:600 24px/1 Oswald,sans-serif;min-width:72px;text-align:center;font-variant-numeric:tabular-nums}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin:14px 4px 0;color:var(--mute)}
+.total b{font:700 26px Oswald,sans-serif;color:var(--ink)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.tog{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px;font-weight:600;color:var(--mute)}
+.tog[aria-pressed=true]{color:var(--ink);border-color:#4a4f59;background:#24272e}
+.tog[aria-pressed=true]::before{content:"✓ ";color:var(--work)}
+.go{display:block;width:100%;margin-top:22px;height:68px;border-radius:20px;background:var(--work);color:#101114;font:700 26px Oswald,sans-serif;letter-spacing:.04em}
+.go:active{transform:scale(.98)}
+.save{display:block;width:100%;margin-top:10px;height:48px;border-radius:14px;background:transparent;border:1px solid var(--line);color:var(--mute);font-weight:600}
+.hint{color:var(--mute);font-size:13px;margin-top:18px;line-height:1.5}
+/* Pantalla de entrenamiento */
+#run{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:space-between;
+padding:max(18px,env(safe-area-inset-top)) 18px max(22px,env(safe-area-inset-bottom));z-index:10;transition:background .4s}
+#run.show{display:flex}
+#run.flash{background:color-mix(in srgb,var(--ph) 22%,var(--bg))}
+.top{width:100%;max-width:560px;display:flex;justify-content:space-between;color:var(--mute);font-weight:600}
+.top b{color:var(--ink);font:600 20px Oswald,sans-serif;font-variant-numeric:tabular-nums}
+.ringbox{position:relative;width:min(86vw,62vh,520px);aspect-ratio:1}
+.ringbox svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ringbox circle{fill:none;stroke-width:7}
+#arc{stroke:var(--ph);stroke-linecap:round;transition:stroke .3s}
+.mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#phase{font:700 clamp(26px,8vw,44px)/1 Oswald,sans-serif;color:var(--ph);letter-spacing:.06em}
+#clock{font:700 clamp(84px,30vw,200px)/1 Oswald,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+#round{font:600 clamp(18px,5vw,26px) Oswald,sans-serif;color:var(--mute)}
+#next{color:var(--mute);font-size:15px;min-height:24px}
+.ctl{display:flex;gap:10px;align-items:center}
+.ctl button{width:56px;height:56px;border-radius:50%;background:#24272e;display:grid;place-items:center}
+.ctl button svg{width:28px;height:28px;fill:currentColor}
+.ctl #pp{width:84px;height:84px;background:var(--ph);color:#101114}
+.ctl #pp svg{width:40px;height:40px}
+@media (prefers-reduced-motion:reduce){#run{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Mi Timer</h1>
+  <p class="sub">Intervalos sin publicidad. Elegí una rutina o armá la tuya.</p>
+
+  <h2>Rutinas</h2>
+  <div class="chips" id="presets"></div>
+
+  <h2>Ajustes</h2>
+  <div class="rows" id="rows"></div>
+  <div class="total"><span>Duración total</span><b id="tot">0:00</b></div>
+
+  <h2>Avisos</h2>
+  <div class="opts">
+    <button class="tog" data-o="sound">Pitidos</button>
+    <button class="tog" data-o="voice">Voz</button>
+    <button class="tog" data-o="vib">Vibración</button>
+    <button class="tog" data-o="half">Aviso a la mitad</button>
+  </div>
+
+  <button class="go" id="start">EMPEZAR</button>
+  <button class="save" id="save">Guardar como rutina mía</button>
+  <p class="hint">Consejo: subí el volumen y, para usarla como app, en el navegador tocá “Agregar a pantalla de inicio”. La pantalla se mantiene encendida mientras entrenás.</p>
+</div>
+
+<div id="run" role="dialog" aria-label="Entrenamiento">
+  <div class="top"><span>Restante <b id="left">0:00</b></span><span id="setlbl"></span></div>
+  <div class="ringbox">
+    <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" stroke="#24272e"/><circle id="arc" cx="100" cy="100" r="92" stroke-dasharray="578.05" stroke-dashoffset="0"/></svg>
+    <div class="mid"><div id="phase">LISTOS</div><div id="clock">0:00</div><div id="round"></div></div>
+  </div>
+  <div id="next"></div>
+  <div class="ctl">
+    <button id="stop" aria-label="Terminar"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+    <button id="prev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM20 6v12L9.5 12z"/></svg></button>
+    <button id="pp" aria-label="Pausa"><svg viewBox="0 0 24 24" id="ppi"></svg></button>
+    <button id="skip" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM4 6v12l10.5-6z"/></svg></button>
+    <button id="sndq" aria-label="Sonido"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 5V4L8 9zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg></button>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{const v=localStorage.getItem('mt_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('mt_'+k,JSON.stringify(v))}catch(e){}}};
+const BASE=[
+ {n:'2:00 × 0:30',prep:10,work:120,rest:30,rounds:6,sets:1,setRest:60},
+ {n:'2:00 × 0:10',prep:10,work:120,rest:10,rounds:6,sets:1,setRest:60},
+ {n:'0:30 × 0:10',prep:10,work:30,rest:10,rounds:10,sets:1,setRest:60},
+ {n:'Tabata',prep:10,work:20,rest:10,rounds:8,sets:1,setRest:60},
+ {n:'EMOM 1:00',prep:10,work:60,rest:0,rounds:10,sets:1,setRest:60},
+ {n:'0:45 × 0:15',prep:10,work:45,rest:15,rounds:8,sets:3,setRest:60}];
+const FIELDS=[
+ {k:'prep',l:'Preparación',c:'var(--prep)',t:1,min:0,st:5},
+ {k:'work',l:'Trabajo',c:'var(--work)',t:1,min:5,st:5},
+ {k:'rest',l:'Descanso',c:'var(--rest)',t:1,min:0,st:5},
+ {k:'rounds',l:'Rondas',s:'por serie',min:1,st:1},
+ {k:'sets',l:'Series',s:'bloques de rondas',min:1,st:1},
+ {k:'setRest',l:'Pausa entre series',c:'var(--rest)',t:1,min:0,st:5}];
+let mine=store.get('mine',[]);
+let cfg=Object.assign({},BASE[0],store.get('cfg',{}));
+let opt=Object.assign({sound:true,voice:true,vib:true,half:false},store.get('opt',{}));
+const fmt=s=>{s=Math.max(0,Math.ceil(s));const m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+function same(a){return ['prep','work','rest','rounds','sets','setRest'].every(k=>a[k]===cfg[k])}
+function drawPresets(){
+  const all=[...BASE.map(p=>({...p,m:0})),...mine.map((p,i)=>({...p,m:1,i}))];
+  $('#presets').innerHTML=all.map((p,j)=>`<button class="chip${p.m?' mine':''}${same(p)?' on':''}" data-j="${j}"><b>${esc(p.n)}</b><span>${p.rounds}${p.sets>1?' × '+p.sets:''} rondas · ${fmt(total(p))}</span>${p.m?`<span class="x" data-del="${p.i}" aria-label="Borrar">×</span>`:''}</button>`).join('');
+  $('#presets').onclick=e=>{
+    const d=e.target.closest('[data-del]');
+    if(d){mine.splice(+d.dataset.del,1);store.set('mine',mine);drawPresets();return}
+    const b=e.target.closest('.chip');if(!b)return;
+    const p=all[+b.dataset.j];['prep','work','rest','rounds','sets','setRest'].forEach(k=>cfg[k]=p[k]);changed();
+  };
+}
+function drawRows(){
+  $('#rows').innerHTML=FIELDS.map(f=>`<div class="row" ${f.k==='setRest'&&cfg.sets<2?'hidden':''}><div class="lb">${f.c?`<i style="background:${f.c}"></i>`:''}${f.l}${f.s?`<small>${f.s}</small>`:''}</div>
+  <div class="step"><button data-k="${f.k}" data-d="-1" aria-label="Menos ${f.l}">−</button><output>${f.t?fmt(cfg[f.k]):cfg[f.k]}</output><button data-k="${f.k}" data-d="1" aria-label="Más ${f.l}">+</button></div></div>`).join('');
+  $('#tot').textContent=fmt(total(cfg));
+}
+function bump(k,d){
+  const f=FIELDS.find(x=>x.k===k),v=cfg[k],b=d>0?v:v-1;
+  const st=!f.t?1:b<120?5:b<600?15:30;
+  cfg[k]=Math.min(f.t?3600:99,Math.max(f.min,v+d*st));changed();
+}
+function changed(){store.set('cfg',cfg);drawRows();drawPresets()}
+// mantener apretado = repetir
+let hold;
+$('#rows').addEventListener('pointerdown',e=>{
+  const b=e.target.closest('button[data-k]');if(!b)return;e.preventDefault();
+  const go=()=>bump(b.dataset.k,+b.dataset.d);go();let n=0;
+  clearTimeout(hold);const rep=()=>{go();n++;hold=setTimeout(rep,n>8?60:120)};hold=setTimeout(rep,420);
+});
+['pointerup','pointercancel','pointerleave'].forEach(t=>$('#rows').addEventListener(t,()=>clearTimeout(hold)));
+$('#rows').addEventListener('keydown',e=>{const b=e.target.closest('button[data-k]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();bump(b.dataset.k,+b.dataset.d)}});
+
+function drawOpts(){document.querySelectorAll('.tog').forEach(b=>b.setAttribute('aria-pressed',!!opt[b.dataset.o]))}
+document.querySelectorAll('.tog').forEach(b=>b.onclick=()=>{opt[b.dataset.o]=!opt[b.dataset.o];store.set('opt',opt);drawOpts();if(b.dataset.o==='sound'||b.dataset.o==='voice')unlock()});
+
+$('#save').onclick=()=>{
+  const n=(cfg.work>=60?fmt(cfg.work):cfg.work+'s')+' / '+(cfg.rest>=60?fmt(cfg.rest):cfg.rest+'s')+' ×'+cfg.rounds;
+  if(!mine.some(same)&&!BASE.some(same)){mine.push({n,...cfg});store.set('mine',mine)}
+  drawPresets();$('#save').textContent='¡Guardada!';setTimeout(()=>$('#save').textContent='Guardar como rutina mía',1500);
+};
+
+// ---- secuencia ----
+function build(c){
+  const q=[];if(c.prep>0)q.push({ty:'prep',d:c.prep,r:0,s:1});
+  for(let s=1;s<=c.sets;s++){
+    for(let r=1;r<=c.rounds;r++){
+      q.push({ty:'work',d:c.work,r,s});
+      const last=r===c.rounds;
+      if(!last&&c.rest>0)q.push({ty:'rest',d:c.rest,r,s});
+      if(last&&s<c.sets&&c.setRest>0)q.push({ty:'rest',d:c.setRest,r,s,big:1});
+    }
+  }return q;
+}
+function total(c){return build(c).reduce((a,b)=>a+b.d,0)}
+const NAME={prep:'PREPARADOS',work:'TRABAJO',rest:'DESCANSO',done:'¡TERMINADO!'};
+const COL={prep:'var(--prep)',work:'var(--work)',rest:'var(--rest)',done:'var(--done)'};
+
+// ---- sonido ----
+let ac;
+function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+  const o=ac.createOscillator(),g=ac.createGain();g.gain.value=0;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.01)}catch(e){}}
+function tone(f,dur,when=0,vol=.6,type='square'){
+  if(!opt.sound||!ac)return;try{const t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();
+  o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.setValueAtTime(vol,t+dur-.03);g.gain.linearRampToValueAtTime(0,t+dur);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
+function say(t){if(!opt.voice||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+function vib(p){if(opt.vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
+const SFX={
+  tick:()=>{tone(880,.12);vib(80)},
+  work:()=>{tone(1320,.18);tone(1320,.35,.22);vib([200,80,200])},
+  rest:()=>{tone(660,.5,0,.55,'triangle');vib(400)},
+  half:()=>{tone(990,.1);tone(990,.1,.16)},
+  done:()=>{[0,.18,.36].forEach((w,i)=>tone([784,988,1318][i],.16,w));tone(1568,.7,.56);vib([300,100,300,100,600])}};
+
+// ---- motor ----
+let Q=[],i=0,end=0,left=0,running=false,lastSec=-1,halfDone=false,lock,timer;
+const ARC=578.05;
+async function wake(){try{if('wakeLock' in navigator&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running)wake()});
+
+function enter(k,announce=true){
+  i=k;const p=Q[i];left=p.d;end=performance.now()+p.d*1000;lastSec=Math.ceil(p.d);halfDone=false;
+  if(announce){SFX[p.ty==='prep'?'tick':p.ty]?.();
+    if(p.ty==='work')say(p.r===1&&p.s===1?'¡A trabajar!':'¡Vamos!');
+    else if(p.ty==='rest')say(p.big?'Pausa larga':'Descanso');
+    else say('Preparados');
+    $('#run').classList.add('flash');setTimeout(()=>$('#run').classList.remove('flash'),350)}
+  paint();
+}
+function loop(){
+  if(!running)return;
+  left=(end-performance.now())/1000;
+  const sec=Math.ceil(left),p=Q[i];
+  if(sec!==lastSec){lastSec=sec;if(sec<=3&&sec>=1)SFX.tick();}
+  if(opt.half&&!halfDone&&p.ty==='work'&&p.d>=20&&left<=p.d/2){halfDone=true;SFX.half();say('Mitad')}
+  if(left<=0){if(i+1<Q.length)enter(i+1);else return finish()}
+  paint();
+}
+function paint(){
+  const p=Q[i]||{ty:'done',d:1};
+  document.documentElement.style.setProperty('--ph',COL[p.ty]);
+  $('#phase').textContent=NAME[p.ty];
+  $('#clock').textContent=fmt(p.ty==='done'?0:left);
+  $('#arc').style.strokeDashoffset=p.ty==='done'?0:ARC*(1-Math.max(0,left)/p.d);
+  $('#round').textContent=p.ty==='done'?'Buen trabajo 💪':p.ty==='prep'?`${cfg.rounds} rondas`:`Ronda ${p.r} / ${cfg.rounds}`;
+  $('#setlbl').textContent=cfg.sets>1&&p.ty!=='done'?`Serie ${p.s} / ${cfg.sets}`:'';
+  const rem=p.ty==='done'?0:Math.max(0,left)+Q.slice(i+1).reduce((a,b)=>a+b.d,0);
+  $('#left').textContent=fmt(rem);
+  const n=Q[i+1];$('#next').textContent=p.ty==='done'?'':n?`Sigue: ${NAME[n.ty].toLowerCase()} ${fmt(n.d)}`:'Último intervalo';
+  $('#ppi').innerHTML=running?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M8 5v14l11-7z"/>';
+  $('#pp').setAttribute('aria-label',p.ty==='done'?'Repetir':running?'Pausa':'Seguir');
+}
+function play(){if(i>=Q.length){Q=build(cfg);enter(0)}running=true;end=performance.now()+left*1000;clearInterval(timer);timer=setInterval(loop,100);wake();paint()}
+function pause(){running=false;clearInterval(timer);paint()}
+function finish(){running=false;clearInterval(timer);i=Q.length;SFX.done();say('¡Terminado! Buen trabajo');paint()}
+function close(){pause();try{lock&&lock.release()}catch(e){}lock=null;try{speechSynthesis.cancel()}catch(e){}$('#run').classList.remove('show');document.documentElement.style.setProperty('--ph','var(--prep)')}
+
+$('#start').onclick=()=>{unlock();Q=build(cfg);$('#run').classList.add('show');enter(0);play()};
+$('#pp').onclick=()=>{unlock();if(i>=Q.length){Q=build(cfg);enter(0);play()}else running?pause():play()};
+$('#skip').onclick=()=>{if(i>=Q.length)return;if(i+1<Q.length){enter(i+1);if(running)end=performance.now()+left*1000}else finish()};
+$('#prev').onclick=()=>{if(i>=Q.length){Q=build(cfg);enter(Q.length-1);play();return}
+  const el=Q[i].d-left;enter(el>2||i===0?i:i-1);if(!running)paint()};
+$('#stop').onclick=close;
+$('#sndq').onclick=()=>{opt.sound=!opt.sound;opt.voice=opt.sound;store.set('opt',opt);drawOpts();$('#sndq').style.opacity=opt.sound?1:.4;unlock()};
+document.addEventListener('keydown',e=>{if(!$('#run').classList.contains('show'))return;if(e.code==='Space'){e.preventDefault();$('#pp').click()}if(e.key==='Escape')close();if(e.key==='ArrowRight')$('#skip').click();if(e.key==='ArrowLeft')$('#prev').click()});
+
+drawRows();drawPresets();drawOpts();$('#sndq').style.opacity=opt.sound?1:.4;
+}
+</script>
+</body>
+</html>
