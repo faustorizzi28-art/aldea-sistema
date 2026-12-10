@@ -3,85 +3,96 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101114">
+<meta name="theme-color" content="#d7141a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mi Timer">
 <title>Mi Timer de intervalos</title>
-<meta name="claude:search" content="Timer de intervalos para entrenar, sin publicidad. Elegís trabajo, descanso, rondas y series, y suena un pitido y una voz en cada cambio. Pantalla oscura con un número gigante y un anillo de color que cambia según la fase, como un reloj de gimnasio o un timer Tabata o HIIT.">
+<meta name="claude:search" content="Timer de intervalos para entrenar, sin publicidad. Elegís trabajo, descanso, rondas y series, y suena un pitido y una voz en cada cambio. Diseño rojo y blanco: la pantalla se pone roja al trabajar y blanca al descansar, con un número gigante y un anillo que se vacía, como un reloj de gimnasio o un timer Tabata o HIIT.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: directo, de gimnasio, cero adornos: se lee a 2 metros con la transpiración en los ojos.
-   IDEA: el reloj de pared de un box de crossfit: dígitos enormes y un color por fase.
+   IDEA: el reloj de pared de un box: dígitos enormes y la pantalla entera cambia de color con la fase.
    PICTURE: el anillo de cuenta regresiva que se vacía, con el tiempo gigante adentro.
-   COLOUR and TYPE: fondo grafito, verde lima = trabajo, azul = descanso, ámbar = preparación; Oswald para números, Inter para texto.
-   LAYOUT: una columna; arriba rutinas rápidas, al medio el editor, abajo el botón grande. Al iniciar, pantalla completa del reloj. */
-:root{color-scheme:dark;--bg:#101114;--card:#1b1d22;--line:#2a2d34;--ink:#f3f4f6;--mute:#9aa0aa;
---work:#b6f23a;--rest:#3aa8ff;--prep:#ffb23a;--done:#ff5d73;--ph:var(--prep)}
+   COLOUR and TYPE: rojo y blanco. Trabajo = pantalla roja con números blancos; descanso = blanca con números rojos. Oswald para números, Inter para texto.
+   LAYOUT: franja roja arriba con el nombre; rutinas, ajustes y el botón grande en una columna. Al iniciar, pantalla completa del reloj. */
+:root{color-scheme:light;--red:#d7141a;--red2:#a80e13;--soft:#fdecec;--bg:#fff;--card:#fff;--line:#ececec;--ink:#1c1c1c;--mute:#6f6f6f;
+--work:var(--red);--rest:#fff;--prep:#ff8f8f;--ph:var(--red)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-body{padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
-.wrap{max-width:520px;margin:0 auto}
-h1{font:700 34px/1.05 Oswald,Impact,sans-serif;margin:6px 0 2px;letter-spacing:.01em}
-.sub{color:var(--mute);margin:0 0 18px;font-size:15px}
+body{padding:0 0 max(24px,env(safe-area-inset-bottom))}
+.head{background:var(--red);color:#fff;padding:max(18px,env(safe-area-inset-top)) 16px 22px}
+.head>div,.wrap{max-width:520px;margin:0 auto}
+.wrap{padding:0 16px}
+h1{font:700 38px/1.05 Oswald,Impact,sans-serif;margin:4px 0 2px;letter-spacing:.01em}
+.sub{margin:0;font-size:15px;color:#ffe3e3}
 h2{font:600 13px/1 Inter,sans-serif;color:var(--mute);margin:22px 0 10px}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
-button:focus-visible{outline:3px solid var(--work);outline-offset:2px}
-.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
-.chip{flex:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;text-align:left;min-height:56px;position:relative}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+.chip{flex:none;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;text-align:left;min-height:56px;position:relative}
 .chip b{display:block;font:600 18px/1.1 Oswald,sans-serif}
 .chip span{font-size:13px;color:var(--mute)}
-.chip.on{border-color:var(--work);box-shadow:0 0 0 1px var(--work) inset}
-.chip .x{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;background:#3a3d45;font-size:14px;line-height:24px;display:none}
+.chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.chip.on span{color:#ffe3e3}
+.chip .x{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:14px;line-height:24px;text-align:center;display:none}
 .chip.mine .x{display:block}
-.rows{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.rows{background:var(--card);border:1.5px solid var(--line);border-radius:18px;overflow:hidden}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}.row[hidden]{display:none}
 .row .lb{font-weight:600}.row .lb small{display:block;color:var(--mute);font-weight:400;font-size:13px}
-.row i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:1px}
+.row i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:8px;vertical-align:0;border:2px solid var(--red)}
 .step{display:flex;align-items:center;gap:6px}
-.step button{width:44px;height:44px;border-radius:12px;background:#262930;font-size:24px;line-height:1}
-.step button:active{background:#33373f}
+.step button{width:44px;height:44px;border-radius:12px;background:var(--soft);color:var(--red);font-size:24px;font-weight:600;line-height:1}
+.step button:active{background:#f9d4d4}
 .step output{font:600 24px/1 Oswald,sans-serif;min-width:72px;text-align:center;font-variant-numeric:tabular-nums}
 .total{display:flex;justify-content:space-between;align-items:baseline;margin:14px 4px 0;color:var(--mute)}
-.total b{font:700 26px Oswald,sans-serif;color:var(--ink)}
+.total b{font:700 28px Oswald,sans-serif;color:var(--red)}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
-.tog{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px;font-weight:600;color:var(--mute)}
-.tog[aria-pressed=true]{color:var(--ink);border-color:#4a4f59;background:#24272e}
-.tog[aria-pressed=true]::before{content:"✓ ";color:var(--work)}
-.go{display:block;width:100%;margin-top:22px;height:68px;border-radius:20px;background:var(--work);color:#101114;font:700 26px Oswald,sans-serif;letter-spacing:.04em}
-.go:active{transform:scale(.98)}
-.save{display:block;width:100%;margin-top:10px;height:48px;border-radius:14px;background:transparent;border:1px solid var(--line);color:var(--mute);font-weight:600}
+.tog{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px;font-weight:600;color:var(--mute)}
+.tog[aria-pressed=true]{color:var(--red);border-color:var(--red);background:var(--soft)}
+.tog[aria-pressed=true]::before{content:"✓ "}
+.go{display:block;width:100%;margin-top:22px;height:68px;border-radius:20px;background:var(--red);color:#fff;font:700 26px Oswald,sans-serif;letter-spacing:.04em;box-shadow:0 10px 24px -10px rgba(215,20,26,.7)}
+.go:active{transform:scale(.98);background:var(--red2)}
+.save{display:block;width:100%;margin-top:10px;height:48px;border-radius:14px;background:#fff;border:1.5px solid var(--red);color:var(--red);font-weight:600}
 .hint{color:var(--mute);font-size:13px;margin-top:18px;line-height:1.5}
-/* Pantalla de entrenamiento */
-#run{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:space-between;
-padding:max(18px,env(safe-area-inset-top)) 18px max(22px,env(safe-area-inset-bottom));z-index:10;transition:background .4s}
+/* Pantalla de entrenamiento: trabajo rojo, descanso blanco */
+#run{--rb:#fff;--ri:var(--red);--rm:#8a8a8a;--rt:#f6dada;--btn:var(--soft);
+position:fixed;inset:0;background:var(--rb);color:var(--ri);display:none;flex-direction:column;align-items:center;justify-content:space-between;
+padding:max(18px,env(safe-area-inset-top)) 18px max(22px,env(safe-area-inset-bottom));z-index:10;transition:background .35s,color .35s}
+#run[data-ph=work]{--rb:var(--red);--ri:#fff;--rm:#ffd0d0;--rt:rgba(255,255,255,.25);--btn:rgba(255,255,255,.18)}
+#run[data-ph=prep]{--ri:var(--ink);--rm:#8a8a8a;--rt:#eee;--btn:#f2f2f2}
+#run[data-ph=prep] #arc,#run[data-ph=prep] #phase{stroke:var(--red);color:var(--red)}
 #run.show{display:flex}
-#run.flash{background:color-mix(in srgb,var(--ph) 22%,var(--bg))}
-.top{width:100%;max-width:560px;display:flex;justify-content:space-between;color:var(--mute);font-weight:600}
-.top b{color:var(--ink);font:600 20px Oswald,sans-serif;font-variant-numeric:tabular-nums}
+#run.flash{filter:brightness(1.15)}
+.top{width:100%;max-width:560px;display:flex;justify-content:space-between;color:var(--rm);font-weight:600}
+.top b{color:var(--ri);font:600 20px Oswald,sans-serif;font-variant-numeric:tabular-nums}
 .ringbox{position:relative;width:min(86vw,62vh,520px);aspect-ratio:1}
 .ringbox svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
-.ringbox circle{fill:none;stroke-width:7}
-#arc{stroke:var(--ph);stroke-linecap:round;transition:stroke .3s}
+.ringbox circle{fill:none;stroke-width:8}
+#track{stroke:var(--rt)}
+#arc{stroke:var(--ri);stroke-linecap:round;transition:stroke .3s}
 .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-#phase{font:700 clamp(26px,8vw,44px)/1 Oswald,sans-serif;color:var(--ph);letter-spacing:.06em}
+#phase{font:700 clamp(26px,8vw,44px)/1 Oswald,sans-serif;color:var(--ri);letter-spacing:.06em}
 #clock{font:700 clamp(84px,30vw,200px)/1 Oswald,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-#round{font:600 clamp(18px,5vw,26px) Oswald,sans-serif;color:var(--mute)}
-#next{color:var(--mute);font-size:15px;min-height:24px}
+#round{font:600 clamp(18px,5vw,26px) Oswald,sans-serif;color:var(--rm)}
+#next{color:var(--rm);font-size:15px;min-height:24px}
 .ctl{display:flex;gap:10px;align-items:center}
-.ctl button{width:56px;height:56px;border-radius:50%;background:#24272e;display:grid;place-items:center}
+.ctl button{width:56px;height:56px;border-radius:50%;background:var(--btn);color:var(--ri);display:grid;place-items:center}
 .ctl button svg{width:28px;height:28px;fill:currentColor}
-.ctl #pp{width:84px;height:84px;background:var(--ph);color:#101114}
+.ctl #pp{width:84px;height:84px;background:var(--ri);color:var(--rb)}
+#run[data-ph=prep] #pp{background:var(--red);color:#fff}
 .ctl #pp svg{width:40px;height:40px}
 @media (prefers-reduced-motion:reduce){#run{transition:none}}
 </style>
 </head>
 <body>
-<div class="wrap">
+<header class="head"><div>
   <h1>Mi Timer</h1>
   <p class="sub">Intervalos sin publicidad. Elegí una rutina o armá la tuya.</p>
+</div></header>
+<div class="wrap">
 
   <h2>Rutinas</h2>
   <div class="chips" id="presets"></div>
@@ -108,7 +119,7 @@ padding:max(18px,env(safe-area-inset-top)) 18px max(22px,env(safe-area-inset-bot
 <div id="run" role="dialog" aria-label="Entrenamiento">
   <div class="top"><span>Restante <b id="left">0:00</b></span><span id="setlbl"></span></div>
   <div class="ringbox">
-    <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" stroke="#24272e"/><circle id="arc" cx="100" cy="100" r="92" stroke-dasharray="578.05" stroke-dashoffset="0"/></svg>
+    <svg viewBox="0 0 200 200"><circle id="track" cx="100" cy="100" r="92"/><circle id="arc" cx="100" cy="100" r="92" stroke-dasharray="578.05" stroke-dashoffset="0"/></svg>
     <div class="mid"><div id="phase">LISTOS</div><div id="clock">0:00</div><div id="round"></div></div>
   </div>
   <div id="next"></div>
@@ -255,7 +266,7 @@ function loop(){
 }
 function paint(){
   const p=Q[i]||{ty:'done',d:1};
-  document.documentElement.style.setProperty('--ph',COL[p.ty]);
+  $('#run').dataset.ph=p.ty;
   $('#phase').textContent=NAME[p.ty];
   $('#clock').textContent=fmt(p.ty==='done'?0:left);
   $('#arc').style.strokeDashoffset=p.ty==='done'?0:ARC*(1-Math.max(0,left)/p.d);
@@ -270,7 +281,7 @@ function paint(){
 function play(){if(i>=Q.length){Q=build(cfg);enter(0)}running=true;end=performance.now()+left*1000;clearInterval(timer);timer=setInterval(loop,100);wake();paint()}
 function pause(){running=false;clearInterval(timer);paint()}
 function finish(){running=false;clearInterval(timer);i=Q.length;SFX.done();say('¡Terminado! Buen trabajo');paint()}
-function close(){pause();try{lock&&lock.release()}catch(e){}lock=null;try{speechSynthesis.cancel()}catch(e){}$('#run').classList.remove('show');document.documentElement.style.setProperty('--ph','var(--prep)')}
+function close(){pause();try{lock&&lock.release()}catch(e){}lock=null;try{speechSynthesis.cancel()}catch(e){}$('#run').classList.remove('show')}
 
 $('#start').onclick=()=>{unlock();Q=build(cfg);$('#run').classList.add('show');enter(0);play()};
 $('#pp').onclick=()=>{unlock();if(i>=Q.length){Q=build(cfg);enter(0);play()}else running?pause():play()};
