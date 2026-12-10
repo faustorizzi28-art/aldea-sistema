@@ -1109,7 +1109,7 @@ function vProfe(tab) {
   prTab = tab;
   const activa = tabs.some(t => t[0] === tab) ? tab : 'mas';
   pintar(`<header class="top"><div class="marca">☀️ ${esc(PR.profe.nombre.split(' ')[0])} <small>${PR.profe.emoji} ${esc(PR.profe.rolNombre)}</small></div>
-    <button onclick="abrirIA('profe')" title="Asistente">🤖</button>${LS.get('tok_admin') ? `<button onclick="location.href=PUB.url+'?p=admin'">Admin</button>` : ''}<button onclick="profeCargar()">↻</button></header>
+    ${PUB.ia ? `<button onclick="abrirIA('profe')" title="Asistente">🤖</button>` : ''}${LS.get('tok_admin') ? `<button onclick="location.href=PUB.url+'?p=admin'">Admin</button>` : ''}<button onclick="profeCargar()">↻</button></header>
   <div class="wrap" id="prCuerpo"></div>
   <nav class="nav">${tabs.map(t => `<button class="${t[0] === activa ? 'on' : ''}" onclick="vProfe('${t[0]}');scrollTo(0,0)"><i>${t[1]}</i>${t[2]}</button>`).join('')}</nav>`);
   ({ hoy: pHoy, asis: pAsis, subir: pSubir, semana: pSemana, horas: pHoras, equipo: pEquipo, pileta: () => pFichas('pileta'), salud: () => pFichas('salud'), mas: pMas, contenido: pContenido, docs: pDocs })[tab]();
@@ -1393,7 +1393,7 @@ function vAdmin(tab) {
   if (!tabs.some(t => t[0] === tab)) tab = aTab = 'inicio';
   pintar(`<header class="top">${A.sede !== 'todas' ? logoSede(A.sede) : ''}<div class="marca">${A.sede !== 'todas' ? '' : '☀️ '}${({ administrativo: 'Administración', contador: 'Contaduría' })[NIV()] || 'Admin'} <small>${A.sede === 'todas' ? 'las dos sedes' : esc(sede(A.sede).nombre)}</small></div>
     ${A.sesionSede === 'todas' ? `<select onchange="aSede=this.value;adminCargar()"><option value="todas">Todas</option>${PUB.sedes.map(s => `<option value="${s.id}" ${s.id === A.sede ? 'selected' : ''}>${esc(s.nombre)}</option>`).join('')}</select>` : ''}
-    <button onclick="abrirIA('admin')" title="Asistente">🤖</button><button onclick="adminCargar()">↻</button>${NIV() !== 'dueno' ? `<button onclick="salir('admin')">Salir</button>` : ''}</header>
+    ${PUB.ia ? `<button onclick="abrirIA('admin')" title="Asistente">🤖</button>` : ''}<button onclick="adminCargar()">↻</button>${NIV() !== 'dueno' ? `<button onclick="salir('admin')">Salir</button>` : ''}</header>
   <div class="wrap"><div class="tabs">${tabs.map(t => `<button class="${t[0] === tab ? 'on' : ''}" onclick="vAdmin('${t[0]}')">${t[1]}</button>`).join('')}</div><div id="adCuerpo"></div></div>`);
   if (NIV() === 'contador') return ({ inicio: aNumeros, cobros: aCobros, profes: aSueldos })[tab]();
   ({ inicio: aInicio, insc: aInsc, cobros: aCobros, eventos: aEventos, profes: aProfes, contenido: aContenido, mails: aMails, ajustes: aAjustes })[tab]();

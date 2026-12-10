@@ -444,7 +444,7 @@ function accPublico_() {
   return {
     marca: CONFIG.marca, temporada: CONFIG.temporada, glorin: CONFIG.glorin, reglamento: CONFIG.reglamento, salidaTemprana: CONFIG.salidaTemprana, recargo: recargoPct_(), soloTransf: soloTransferencia_(), efectivoDesde: CONFIG.efectivoDesde || '', recargoMP: CONFIG.mercadoPagoRecargoPct || 0, edadMin: CONFIG.edadMin, edadMax: CONFIG.edadMax,
     grupos: todosGrupos_(), sedes, hoy: hoy_(), url: ScriptApp.getService().getUrl(), periodos: periodosTemporada_(), periodoActual: periodoActual_(),
-    cotizar: cotizarPuro_.toString(), formasPago: FORMAS_PAGO, estados: ESTADOS
+    cotizar: cotizarPuro_.toString(), formasPago: FORMAS_PAGO, estados: ESTADOS, ia: !!claveIA_()
   };
 }
 
