@@ -1613,7 +1613,7 @@ function pintarDocs() {
       ${t.archivos.filter(a => a.estado !== 'Rechazado').map(a => `<div class="lista-item"><a class="crece" target="_blank" href="${esc(a.url)}">📎 Subido el ${esc(a.fecha)}</a>${chipDoc(a.estado)}</div>`).join('')}
       ${t.estado === 'Aprobado' ? '' : `${t.pideDato ? `<label>${esc(t.pideDato)}</label><input id="dd_${t.id}" value="${esc(t.dato)}" placeholder="${/fecha/i.test(t.pideDato) ? 'dd/mm/aaaa' : ''}">` : ''}
       <label class="btn full claro" style="margin-top:8px">📷 ${t.archivos.length ? 'Subir otra foto o archivo' : 'Subir foto o PDF'}
-        <input type="file" accept="image/*,application/pdf" multiple hidden onchange="subirDoc('${t.id}', this)"></label>
+        <input type="file" accept="image/&#42;,application/pdf" multiple hidden onchange="subirDoc('${t.id}', this)"></label>
       <div id="dp_${t.id}" class="muted chico"></div>`}</div>`).join('')}`;
 }
 async function subirDoc(doc, inp) {
