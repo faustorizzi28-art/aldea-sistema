@@ -112,6 +112,7 @@ padding:max(18px,env(safe-area-inset-top)) 18px max(22px,env(safe-area-inset-bot
     <button class="tog" data-o="vib">Vibración</button>
     <button class="tog" data-o="half">Aviso a la mitad</button>
     <button class="tog" data-o="ten">Faltan 10 segundos</button>
+    <button class="tog" data-o="mix">Mezclar con música</button>
   </div>
 
   <button class="go" id="start">EMPEZAR</button>
@@ -157,7 +158,7 @@ const FIELDS=[
  {k:'setRest',l:'Pausa entre series',c:'var(--rest)',t:1,min:0,st:5}];
 let mine=store.get('mine',[]);
 let cfg=Object.assign({},BASE[0],store.get('cfg',{}));
-let opt=Object.assign({sound:true,mine:true,voice:false,vib:true,half:false,ten:true},store.get('opt',{}));
+let opt=Object.assign({sound:true,mine:true,voice:false,vib:true,half:false,ten:true,mix:true},store.get('opt',{}));
 const fmt=s=>{s=Math.max(0,Math.ceil(s));const m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
@@ -194,7 +195,7 @@ $('#rows').addEventListener('pointerdown',e=>{
 $('#rows').addEventListener('keydown',e=>{const b=e.target.closest('button[data-k]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();bump(b.dataset.k,+b.dataset.d)}});
 
 function drawOpts(){document.querySelectorAll('.tog').forEach(b=>b.setAttribute('aria-pressed',!!opt[b.dataset.o]))}
-document.querySelectorAll('.tog').forEach(b=>b.onclick=()=>{opt[b.dataset.o]=!opt[b.dataset.o];store.set('opt',opt);drawOpts();if(b.dataset.o!=='vib')unlock()});
+document.querySelectorAll('.tog').forEach(b=>b.onclick=()=>{opt[b.dataset.o]=!opt[b.dataset.o];store.set('opt',opt);drawOpts();if(b.dataset.o==='mix')session();if(b.dataset.o!=='vib')unlock()});
 
 $('#save').onclick=()=>{
   const n=(cfg.work>=60?fmt(cfg.work):cfg.work+'s')+' / '+(cfg.rest>=60?fmt(cfg.rest):cfg.rest+'s')+' ×'+cfg.rounds;
@@ -220,14 +221,16 @@ const COL={prep:'var(--prep)',work:'var(--work)',rest:'var(--rest)',done:'var(--
 
 // ---- sonido ----
 let ac,ready=Promise.resolve(),elsOk=false;
-// iPhone: modo "reproducción" para que suene aunque la tecla de silencio esté activada
-function mkAC(){if(ac)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+// iPhone: "ambient" suena junto con Spotify u otra música; "playback" suena aunque esté en silencio pero corta la música
+function session(){try{if(navigator.audioSession)navigator.audioSession.type=opt.mix?'ambient':'playback'}catch(e){}}
+function mkAC(){if(ac)return;session();
   try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
 // Se llama siempre desde un toque del usuario (los celulares lo exigen para habilitar el sonido)
 function unlock(){mkAC();if(!ac)return;
   try{if(ac.state!=='running')ac.resume();const o=ac.createOscillator(),g=ac.createGain();g.gain.value=0;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.01)}catch(e){}
   loadVoz();
-  if(!elsOk){elsOk=true;for(const k in VOZ){const el=aud(k);try{el.muted=true;const pr=el.play();if(pr)pr.then(()=>{el.pause();el.muted=false}).catch(()=>{el.muted=false})}catch(e){}}}}
+  if(!IOS&&!elsOk){elsOk=true;for(const k in VOZ){const el=aud(k);try{el.muted=true;const pr=el.play();if(pr)pr.then(()=>{el.pause();el.muted=false}).catch(()=>{el.muted=false})}catch(e){}}}}
 function tone(f,dur,when=0,vol=.6,type='square'){
   if(!opt.sound||!ac)return;try{const t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();
   o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.setValueAtTime(vol,t+dur-.03);g.gain.linearRampToValueAtTime(0,t+dur);
@@ -240,8 +243,9 @@ function loadVoz(){if(loading||!ac)return;loading=true;
   ready=Promise.all(Object.keys(VOZ).map(k=>new Promise(res=>{try{const b=Uint8Array.from(atob(VOZ[k]),c=>c.charCodeAt(0)).buffer;
     const ok=x=>{buf[k]=x;res()},pr=ac.decodeAudioData(b,ok,()=>res());if(pr&&pr.then)pr.then(ok).catch(()=>res())}catch(e){res()}})));}
 function clip(k,force){if(!(opt.mine||force)||!VOZ[k])return false;
-  const oldIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)&&!navigator.audioSession;
-  if(!oldIOS&&ac&&ac.state==='running'&&buf[k]){try{const s=ac.createBufferSource();s.buffer=buf[k];s.connect(ac.destination);s.start();return true}catch(e){}}
+  if(ac&&ac.state==='running'&&buf[k]){try{const s=ac.createBufferSource();s.buffer=buf[k];s.connect(ac.destination);s.start();return true}catch(e){}}
+  // En iPhone no se usa el reproductor común: cortaría la música de Spotify
+  if(IOS)return false;
   try{const el=aud(k);el.currentTime=0;el.play().catch(()=>{});return true}catch(e){return false}}
 // Avisa con tu voz; si no está, con la voz del celular
 function cue(k,t){if(clip(k))return;say(t)}
@@ -310,9 +314,9 @@ document.addEventListener('keydown',e=>{if(!$('#run').classList.contains('show')
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 ['touchend','click'].forEach(t=>document.addEventListener(t,unlock,{capture:true,passive:true}));
 $('#test').onclick=async()=>{unlock();$('#diag').textContent='Probando…';await Promise.race([ready,new Promise(r=>setTimeout(r,2000))]);
-  const n=Object.keys(buf).length,ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+  const n=Object.keys(buf).length,ios=IOS;
   tone(880,.15);setTimeout(()=>clip('go1',true),300);
-  $('#diag').textContent=`Sonido: ${ac?(ac.state==='running'?'activado':'bloqueado ('+ac.state+')'):'no disponible'} · Tu voz: ${n} de ${Object.keys(VOZ).length} audios listos.`+(ios?' Si no escuchás nada, sacá el modo silencio con la tecla del costado.':' Si no escuchás nada, subí el volumen multimedia (no el del timbre).')};
+  $('#diag').textContent=`Sonido: ${ac?(ac.state==='running'?'activado':'bloqueado ('+ac.state+')'):'no disponible'} · Tu voz: ${n} de ${Object.keys(VOZ).length} audios listos.`+(ios?(opt.mix?' Con "Mezclar con música" activado, el iPhone no tiene que estar en silencio (tecla del costado).':' Suena aunque esté en silencio, pero pausa la música.'):' Si no escuchás nada, subí el volumen multimedia (no el del timbre).')};
 drawRows();drawPresets();drawOpts();$('#sndq').style.opacity=opt.sound?1:.4;
 }
 </script>
