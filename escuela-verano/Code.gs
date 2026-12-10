@@ -313,6 +313,7 @@ const ACCIONES = {
   registrarPago:   ['admin', accRegistrarPago_],
   anularPago:      ['admin', accAnularPago_],
   cambiarEstado:   ['admin', accCambiarEstado_],
+  editarPlanInsc:  ['admin', accEditarPlanInsc_],
   asignarGrupo:    ['admin', accAsignarGrupo_],
   recordar:        ['admin', accRecordar_],
   guardarProfe:    ['admin', accGuardarProfe_],
@@ -894,6 +895,7 @@ function inscPublica_(i) {
   return {
     id: i.id, familiaId: i.familiaId, chicoId: i.chicoId, chico: i.chico, sede: i.sede, grupo: i.grupo, modalidad: i.modalidad, turno: i.turno, extras: i.extras,
     dias, desde: iso_(i.fechaInicio), hasta: iso_(i.fechaFin), total, pagado, saldo: total - pagado, estado: i.estado,
+    descuento: Number(i.descuento) || 0, matricula: Number(i.matricula) || 0,
     restantes: dias.filter(x => x >= hoy).length, notas: i.notas, creado: i.creado instanceof Date ? i.creado.getTime() : 0
   };
 }
@@ -1514,6 +1516,40 @@ function accCambiarEstado_(d, sesion) {
   if (d.total !== undefined && d.total !== '') actualizar_('Inscripciones', i._fila, { total: Math.round(Number(d.total)) || 0 });
   if (d.notas !== undefined) actualizar_('Inscripciones', i._fila, { notas: limpio_(d.notas) });
   return recalcularInsc_(i.id);
+}
+
+/**
+ * Administración: cambiar turno, opcionales (pre/post-hora, almuerzo…) y descuento de una inscripción ya hecha.
+ * Mantiene los mismos días, el precio de su etapa (lo señado queda congelado) y la inscripción que ya tenía.
+ * Con d.soloCalcular devuelve la cuenta sin guardar.
+ */
+function accEditarPlanInsc_(d, sesion) {
+  const i = filaInsc_(d.inscripcionId, sesion);
+  if (esEvento_(i)) throw new Error('Los eventos y cargos no se editan así.');
+  const pub = accPublico_().sedes.filter(x => x.id === i.sede)[0];
+  if (!pub) throw new Error('No encuentro la sede.');
+  const P = pub.precios;
+  if (!P.turnos.some(t => t.id === d.turno)) throw new Error('Elegí un turno.');
+  const dias = String(i.dias || '').split(',').filter(Boolean);
+  const etapa = P.etapas.filter(e => e.nombre === i.etapa || e.id === i.etapa)[0] || P.etapas[P.etapas.length - 1];
+  const plan = { turno: d.turno, extras: Array.isArray(d.extras) ? d.extras : [] };
+  if (String(i.modalidad) === 'Semanas') {
+    const completas = pub.semanas.filter(w => w.dias.length && w.dias.every(x => dias.indexOf(x) >= 0));
+    const enSem = {}; completas.forEach(w => w.dias.forEach(x => { enSem[x] = 1; }));
+    Object.assign(plan, { modalidad: 'semanas', semanas: completas.map(w => w.id), dias: dias.filter(x => !enSem[x]) });
+  } else Object.assign(plan, { modalidad: 'dias', dias });
+  const q = cotizarPuro_(pub, plan, 1, { hoy: hoy_(), etapaId: etapa.id, sinMatricula: [true] });
+  if (!q.cantDias) throw new Error('No pude recalcular: la inscripción no tiene días.');
+  const descuento = Math.max(0, Math.round(Number(d.descuento) || 0));
+  const matricula = Number(i.matricula) || 0;
+  const total = Math.max(0, q.subtotal - descuento + matricula);
+  const pagado = Number(i.pagado) || 0;
+  const res = { turno: q.turno.nombre, extras: q.extras, cuota: q.base, subtotal: q.subtotal, descuento, matricula, total, pagado, saldo: total - pagado, etapa: etapa.nombre, cantDias: q.cantDias };
+  if (d.soloCalcular) return res;
+  const motivo = limpio_(d.motivo);
+  const notas = motivo && String(i.notas || '').indexOf(motivo) < 0 ? [limpio_(i.notas), motivo].filter(Boolean).join(' · ') : limpio_(i.notas);
+  actualizar_('Inscripciones', i._fila, { turno: q.turno.nombre, extras: q.extras.map(e => e.nombre).join(', '), subtotal: q.subtotal, descuento, total, notas });
+  return Object.assign(res, recalcularInsc_(i.id));
 }
 
 function accAsignarGrupo_(d, sesion) {

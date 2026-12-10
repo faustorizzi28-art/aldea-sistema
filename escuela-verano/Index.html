@@ -1490,6 +1490,7 @@ function fichaAdmin(id) {
       <p class="muted chico" style="margin:4px 0 0">Familia: total ${pesos([i].concat(hs).reduce((a, x) => a + x.total, 0))} · pagado ${pesos([i].concat(hs).reduce((a, x) => a + x.pagado, 0))} · saldo <b>${pesos([i].concat(hs).reduce((a, x) => a + x.saldo, 0))}</b></p>` : ''; })()}
     ${(() => { const ps = (A.pagos || []).filter(x => x.inscripcionId === i.id); return ps.length ? `<h4 style="margin:14px 0 4px">💳 Pagos de ${esc(i.chico.split(' ')[0])}</h4>${ps.map(x => `<div class="lista-item"><div class="crece"><b>${pesos(x.monto)}</b> · ${esc(x.medio)}<div class="muted chico">${fCorta(x.fecha)}${x.nota ? ' · ' + esc(x.nota) : ''}</div></div>${/^Anulado/.test(x.medio) ? '<span class="chip">Anulado</span>' : `<button class="btn xs mal" onclick="anularPago(this,'${x.id}','${id}')">Anular</button>`}</div>`).join('')}` : ''; })()}
     <label>Grupo</label><select id="fgGrupo">${gruposDe(i.sede).map(g => `<option value="${g.id}" ${g.id === i.grupo ? 'selected' : ''}>${g.emoji} ${esc(g.nombre)}</option>`).join('')}</select>
+    ${i.modalidad !== 'Evento' && i.modalidad !== 'Cargo' && i.estado !== 'Cancelada' ? planEditable(i) : ''}
     <div class="grid2"><div><label>Total (corregir precio)</label><input type="number" id="fgTotal" value="${i.total}"></div><div><label>Notas</label><input type="text" id="fgNotas" value="${esc(i.notas || '')}"></div></div>
     <div class="fila" style="margin-top:14px">
       <button class="btn" onclick="guardarFicha(this,'${id}')">Guardar</button>
@@ -1504,6 +1505,42 @@ function anularPago(btn, pagoId, inscId) {
   const motivo = prompt('¿Por qué se anula este pago? (por ejemplo: cargado dos veces, era del hermano)');
   if (motivo === null) return;
   conBoton(btn, async () => { await api('anularPago', { pagoId, motivo }, 'admin'); toast('Pago anulado ✓'); await adminCargar(); fichaAdmin(inscId); });
+}
+/* ---- Cambiar turno, opcionales y descuento de una inscripción (administración) ---- */
+function planEditable(i) {
+  const P = sede(i.sede).precios;
+  const tAct = (P.turnos.find(t => t.nombre === i.turno) || P.turnos[0]).id;
+  const exAct = String(i.extras || '').split(',').map(x => x.trim());
+  return `<details style="margin:14px 0;border:2px solid var(--borde, #ddd);border-radius:14px;padding:10px 14px"><summary style="cursor:pointer;font-weight:800" onclick="setTimeout(()=>peRefrescar('${i.id}'),50)">✏️ Cambiar turno, opcionales o descuento</summary>
+    <p class="muted chico">Mismos días (${i.dias.length}). Se recalcula con los precios de su etapa y se mantiene la inscripción que ya pagó.</p>
+    <label>Turno</label><select id="peTurno" onchange="peRefrescar('${i.id}')">${P.turnos.map(t => `<option value="${t.id}" ${t.id === tAct ? 'selected' : ''}>${esc(t.nombre)} · ${esc(t.horario || '')}</option>`).join('')}</select>
+    <label>Opcionales</label><div id="peExtras">${P.extras.map(e => `<label class="opcion" style="margin:4px 0" data-turnos="${(e.turnos || []).join(',')}"><input type="checkbox" class="peEx" value="${e.id}" ${exAct.includes(e.nombre) ? 'checked' : ''} onchange="peCalcular('${i.id}')"><span>${esc(e.nombre)} <small class="muted">${esc(e.precioSemana ? pesos(e.precioSemana) + '/sem' : pesos(e.precioDia) + '/día')}</small></span></label>`).join('')}</div>
+    <div class="grid2"><div><label>Descuento ($)</label><input type="number" id="peDesc" value="${i.descuento || 0}" oninput="peCalcular('${i.id}')"></div><div><label>Motivo</label><input type="text" id="peMotivo" placeholder="Ej.: precio preventa – familia de Facundo"></div></div>
+    <div id="peCuenta" class="muted chico" style="margin-top:10px"></div>
+    <button class="btn full" style="margin-top:10px" onclick="peGuardar(this,'${i.id}')">Guardar turno, opcionales y descuento</button></details>`;
+}
+function peDatos(id) {
+  return { inscripcionId: id, turno: val('peTurno'), extras: [...document.querySelectorAll('.peEx:checked')].filter(x => !x.disabled).map(x => x.value), descuento: val('peDesc'), motivo: val('peMotivo') };
+}
+function peRefrescar(id) {
+  const t = val('peTurno');
+  document.querySelectorAll('#peExtras [data-turnos]').forEach(l => { const ok = !l.dataset.turnos || l.dataset.turnos.split(',').includes(t); const cb = l.querySelector('input'); cb.disabled = !ok; if (!ok) cb.checked = false; l.style.opacity = ok ? 1 : .45; });
+  peCalcular(id);
+}
+let PE_T = null;
+function peCalcular(id) {
+  clearTimeout(PE_T);
+  PE_T = setTimeout(() => {
+    const box = $('#peCuenta'); if (!box) return; box.innerHTML = '<span class="spin"></span> Calculando…';
+    api('editarPlanInsc', Object.assign(peDatos(id), { soloCalcular: true }), 'admin').then(q => {
+      box.innerHTML = `<table class="t"><tr><td>${esc(q.turno)} · ${q.cantDias} días</td><td class="derecha">${pesos(q.cuota)}</td></tr>${q.extras.map(e => `<tr><td>${esc(e.nombre)}</td><td class="derecha">${pesos(e.monto)}</td></tr>`).join('')}
+        ${q.descuento ? `<tr><td>Descuento</td><td class="derecha">− ${pesos(q.descuento)}</td></tr>` : ''}${q.matricula ? `<tr><td>Inscripción</td><td class="derecha">${pesos(q.matricula)}</td></tr>` : ''}
+        <tr><td><b>Total</b></td><td class="derecha"><b>${pesos(q.total)}</b></td></tr><tr><td>Pagado</td><td class="derecha">${pesos(q.pagado)}</td></tr><tr><td><b>Saldo</b></td><td class="derecha"><b>${pesos(q.saldo)}</b></td></tr></table><div>Precios de la etapa: ${esc(q.etapa)}</div>`;
+    }).catch(e => { box.textContent = e.message; });
+  }, 350);
+}
+function peGuardar(btn, id) {
+  conBoton(btn, async () => { const r = await api('editarPlanInsc', peDatos(id), 'admin'); toast('Guardado ✓ · saldo ' + pesos(r.saldo)); await adminCargar(); fichaAdmin(id); });
 }
 function guardarFicha(btn, id) {
   const i = A.inscripciones.find(x => x.id === id);
