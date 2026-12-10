@@ -226,7 +226,7 @@ const ROLES = {
   admin:       { nombre: 'Dirección (dueño)', emoji: '👑', permisos: ['asistencia', 'asistenciaTodos', 'fotos', 'aprobarFotos', 'equipo', 'cronograma', 'grupos', 'salud', 'pileta', 'plata'], panel: 'dueno' }
 };
 // Qué puede hacer cada perfil del panel de administración (además del dueño, que puede todo)
-const SOLO_DUENO = ['pagarProfe', 'guardarAjustes', 'guardarMP', 'subirLogo', 'guardarCarpeta', 'fijarUbicacion', 'anularPago', 'marcajeManual'];
+const SOLO_DUENO = ['pagarProfe', 'guardarAjustes', 'guardarMP', 'subirLogo', 'guardarCarpeta', 'fijarUbicacion', 'marcajeManual'];
 const CONTADOR_PUEDE = ['tablero'];
 const ROLES_PANEL = ['admin', 'administrativo', 'contador'];
 const TIPOS_AVISO = ['No va', 'Llega tarde', 'Se va temprano', 'Lo retira otra persona'];
@@ -1546,9 +1546,14 @@ function accAnularPago_(d, sesion) {
   const p = filas_('Pagos').filter(x => x.id === d.pagoId)[0];
   if (!p || (sesion.s !== 'todas' && p.sede !== sesion.s)) throw new Error('No encuentro ese pago.');
   if (/^Anulado/.test(String(p.medio))) throw new Error('Ese pago ya estaba anulado.');
+  const dueno = (sesion.n || 'dueno') === 'dueno', motivo = limpio_(d.motivo);
+  if (!dueno && !motivo) throw new Error('Escribí por qué se anula el pago.');
+  const quien = dueno ? '' : ' por ' + (sesion.e || 'administración');
   actualizar_('Pagos', p._fila, { acredita: 0, medio: 'Anulado (' + p.medio + ')',
-    nota: 'ANULADO el ' + fechaCorta_(hoy_()) + (d.motivo ? ': ' + limpio_(d.motivo) : '') + (p.nota ? ' · ' + p.nota : '') });
-  return recalcularInsc_(p.inscripcionId);
+    nota: 'ANULADO el ' + fechaCorta_(hoy_()) + quien + (motivo ? ': ' + motivo : '') + (p.nota ? ' · ' + p.nota : '') });
+  const r = recalcularInsc_(p.inscripcionId);
+  if (!dueno) try { avisarAdmin_(p.sede, '↩️ Pago anulado · ' + p.chico, '<p>' + esc_(sesion.e || 'Administración') + ' anuló un pago de <b>' + esc_(p.chico) + '</b>: ' + pesos_(Number(p.monto) || 0) + ' (' + esc_(p.medio) + ', ' + esc_(fechaCorta_(p.fecha)) + ').</p><p>Motivo: ' + esc_(motivo) + '</p><p>Saldo de la inscripción ahora: ' + pesos_(r.saldo) + '.</p>'); } catch (e) { Logger.log(e); }
+  return r;
 }
 function recalcularInsc_(id) {
   const i = filas_('Inscripciones').filter(x => x.id === id)[0];
