@@ -769,6 +769,7 @@ function verificar(btn, rol) {
     const r = await api('verificarCodigo', { email: LS.get('email', ''), rol, codigo: val('lgCod') });
     LS.set('tok_' + rol, r.token);
     if (r.tokenAdmin) LS.set('tok_admin', r.tokenAdmin);
+    if (rol === 'profe' && r.panel === 'contador') return location.href = PUB.url + '?p=admin';
     if (rol === 'familia' && LS.get('despues') === 'pagar') { LS.del('despues'); return vPagar(r.token); }
     rol === 'profe' ? profeCargar() : cuentaCargar();
   });
@@ -1108,7 +1109,7 @@ function vProfe(tab) {
   prTab = tab;
   const activa = tabs.some(t => t[0] === tab) ? tab : 'mas';
   pintar(`<header class="top"><div class="marca">☀️ ${esc(PR.profe.nombre.split(' ')[0])} <small>${PR.profe.emoji} ${esc(PR.profe.rolNombre)}</small></div>
-    ${LS.get('tok_admin') && puede('plata') ? `<button onclick="location.href=PUB.url+'?p=admin'">Admin</button>` : ''}<button onclick="profeCargar()">↻</button></header>
+    ${LS.get('tok_admin') ? `<button onclick="location.href=PUB.url+'?p=admin'">Admin</button>` : ''}<button onclick="profeCargar()">↻</button></header>
   <div class="wrap" id="prCuerpo"></div>
   <nav class="nav">${tabs.map(t => `<button class="${t[0] === activa ? 'on' : ''}" onclick="vProfe('${t[0]}');scrollTo(0,0)"><i>${t[1]}</i>${t[2]}</button>`).join('')}</nav>`);
   ({ hoy: pHoy, asis: pAsis, subir: pSubir, semana: pSemana, horas: pHoras, equipo: pEquipo, pileta: () => pFichas('pileta'), salud: () => pFichas('salud'), mas: pMas, contenido: pContenido, docs: pDocs })[tab]();
@@ -1122,7 +1123,7 @@ function pMas() {
     ${puede('pileta') ? item('pileta', '🛟', 'Lista de pileta', 'Quién sabe nadar, por grupo') : ''}
     ${item('horas', '💰', 'Mis horas', 'Lo que trabajaste y lo que te toca cobrar')}
     ${item('docs', '📄', 'Mis documentos' + (PR.docsFaltan ? ' (faltan ' + PR.docsFaltan + ')' : ''), 'DNI, ficha médica, RCP y lo que pide la muni')}
-    ${LS.get('tok_admin') && puede('plata') ? `<a class="btn full" href="${PUB.url}?p=admin" style="margin-top:12px">🗂️ Ir a Administración</a>` : ''}`;
+    ${LS.get('tok_admin') ? `<a class="btn full" href="${PUB.url}?p=admin" style="margin-top:12px">🗂️ Ir a Administración</a>` : ''}`;
 }
 function pHoy() {
   const ab = PR.abierto;
@@ -1374,6 +1375,7 @@ function vAdminLogin() {
     <h2 class="serif" style="font-size:30px">Entrar</h2><p class="muted">Cada sede tiene su PIN. Con el PIN general ves las dos.</p>
     <label>PIN</label><input type="password" id="pin" class="codigo" inputmode="numeric" onkeydown="if(event.key==='Enter')document.getElementById('btnPin').click()">
     <button class="btn full" id="btnPin" style="margin-top:14px" onclick="conBoton(this, async()=>{const r=await api('adminLogin',{pin:val('pin')});LS.set('tok_admin',r.token);adminCargar()})">Entrar</button>
+    <p class="muted chico" style="margin:14px 0 0">¿Sos administrativo/a o contador/a? <a href="${PUB.url}?p=profes">Entrá con tu mail acá</a>.</p>
   </div></div>`);
 }
 async function adminCargar(tab) {
@@ -1385,12 +1387,37 @@ async function adminCargar(tab) {
 }
 function vAdmin(tab) {
   aTab = tab;
-  const tabs = [['inicio', 'Inicio'], ['insc', 'Inscriptos'], ['cobros', 'Cobros'], ['eventos', 'Eventos'], ['profes', 'Equipo'], ['contenido', 'Contenido'], ['mails', 'Mails'], ['ajustes', 'Ajustes']];
-  pintar(`<header class="top">${A.sede !== 'todas' ? logoSede(A.sede) : ''}<div class="marca">${A.sede !== 'todas' ? '' : '☀️ '}Admin <small>${A.sede === 'todas' ? 'las dos sedes' : esc(sede(A.sede).nombre)}</small></div>
+  let tabs = [['inicio', 'Inicio'], ['insc', 'Inscriptos'], ['cobros', 'Cobros'], ['eventos', 'Eventos'], ['profes', 'Equipo'], ['contenido', 'Contenido'], ['mails', 'Mails'], ['ajustes', 'Ajustes']];
+  if (NIV() === 'administrativo') tabs = tabs.filter(t => t[0] !== 'ajustes');
+  if (NIV() === 'contador') tabs = [['inicio', 'Números'], ['cobros', 'Cobros'], ['profes', 'Sueldos']];
+  if (!tabs.some(t => t[0] === tab)) tab = aTab = 'inicio';
+  pintar(`<header class="top">${A.sede !== 'todas' ? logoSede(A.sede) : ''}<div class="marca">${A.sede !== 'todas' ? '' : '☀️ '}${({ administrativo: 'Administración', contador: 'Contaduría' })[NIV()] || 'Admin'} <small>${A.sede === 'todas' ? 'las dos sedes' : esc(sede(A.sede).nombre)}</small></div>
     ${A.sesionSede === 'todas' ? `<select onchange="aSede=this.value;adminCargar()"><option value="todas">Todas</option>${PUB.sedes.map(s => `<option value="${s.id}" ${s.id === A.sede ? 'selected' : ''}>${esc(s.nombre)}</option>`).join('')}</select>` : ''}
-    <button onclick="adminCargar()">↻</button></header>
+    <button onclick="adminCargar()">↻</button>${NIV() !== 'dueno' ? `<button onclick="salir('admin')">Salir</button>` : ''}</header>
   <div class="wrap"><div class="tabs">${tabs.map(t => `<button class="${t[0] === tab ? 'on' : ''}" onclick="vAdmin('${t[0]}')">${t[1]}</button>`).join('')}</div><div id="adCuerpo"></div></div>`);
+  if (NIV() === 'contador') return ({ inicio: aNumeros, cobros: aCobros, profes: aSueldos })[tab]();
   ({ inicio: aInicio, insc: aInsc, cobros: aCobros, eventos: aEventos, profes: aProfes, contenido: aContenido, mails: aMails, ajustes: aAjustes })[tab]();
+}
+/* Perfiles del panel: dueno (todo), administrativo (sin plata del equipo ni ajustes), contador (solo números) */
+const NIV = () => (A && A.nivel) || 'dueno';
+const DUENO = () => NIV() === 'dueno';
+function aNumeros() {
+  const K = A.kpis, porMedio = {}, porSede = {};
+  A.pagos.filter(p => !/^Anulado/.test(p.medio)).forEach(p => { porMedio[p.medio] = (porMedio[p.medio] || 0) + p.monto; porSede[p.sede] = (porSede[p.sede] || 0) + p.monto; });
+  const vivas = A.inscripciones.filter(i => i.estado !== 'Cancelada');
+  const eq = A.profes.reduce((a, p) => (p.liq && (a.d += p.liq.devengado, a.p += p.liq.pagado), a), { d: 0, p: 0 });
+  $('#adCuerpo').innerHTML = `<div class="kpis"><div class="kpi"><span>Facturado</span><b>${pesos(K.facturado)}</b></div><div class="kpi"><span>Cobrado</span><b style="color:var(--ok)">${pesos(K.cobrado)}</b></div>
+    <div class="kpi"><span>Por cobrar</span><b style="color:var(--mal)">${pesos(K.pendiente)}</b></div><div class="kpi"><span>Inscripciones</span><b>${vivas.length}</b></div></div>
+    <div class="card"><h3>💳 Cobrado por medio</h3>${Object.keys(porMedio).map(m => `<div class="lista-item"><span class="crece">${esc(m)}</span><b>${pesos(porMedio[m])}</b></div>`).join('') || '<p class="muted">Sin pagos.</p>'}</div>
+    ${A.sede === 'todas' ? `<div class="card"><h3>🏠 Cobrado por sede</h3>${Object.keys(porSede).map(k => `<div class="lista-item"><span class="crece">${esc(nomSede(k))}</span><b>${pesos(porSede[k])}</b></div>`).join('')}</div>` : ''}
+    <div class="card"><h3>👥 Sueldos de la quincena</h3><div class="lista-item"><span class="crece">A pagar</span><b>${pesos(eq.d)}</b></div><div class="lista-item"><span class="crece">Pagado</span><b>${pesos(eq.p)}</b></div><div class="lista-item"><span class="crece">Debemos</span><b style="color:var(--mal)">${pesos(eq.d - eq.p)}</b></div>
+      <button class="btn claro full" style="margin-top:8px" onclick="vAdmin('profes')">Ver detalle por persona</button></div>
+    <p class="muted chico">Perfil de consulta: ves los números, no los datos de los chicos. Para cambiar algo, hablá con la dirección.</p>`;
+}
+function aSueldos() {
+  $('#adCuerpo').innerHTML = `<div class="fila"><div class="crece"><label>Quincena</label>${selPeriodo(A.mes, "aMes=this.value;adminCargar('profes')")}</div></div>
+    ${A.profes.filter(p => p.liq).map(p => `<div class="lista-item"><div class="crece"><b>${esc(p.nombre)}</b><div class="muted chico">${esc(rolTxt(p.rol))} · ${esc(PUB.formasPago[p.formaPago] || p.formaPago)} ${pesos(p.valor)} · ${p.liq.forma === 'hora' ? String(p.liq.horas).replace('.', ',') + ' h' : p.liq.dias + ' días'}</div></div>
+      <div class="derecha"><b>${pesos(p.liq.devengado)}</b><div class="muted chico">pagado ${pesos(p.liq.pagado)}${p.liq.saldo > 0 ? ' · debemos ' + pesos(p.liq.saldo) : ''}</div></div></div>`).join('') || '<div class="vacio">Sin datos del equipo.</div>'}`;
 }
 const nomSede = id => id === 'ambas' ? 'Ambas' : (sede(id) ? sede(id).nombre : id);
 const sedesVis = () => PUB.sedes.filter(s => A.sede === 'todas' || s.id === A.sede);
@@ -1401,8 +1428,8 @@ function aInicio() {
     ${gruposDe(s.id).map(g => { const n = A.porGrupo[s.id + '|' + g.id] || 0; return `<div style="margin:8px 0"><div class="fila"><span class="crece">${g.emoji} ${esc(g.nombre)}</span><b>${n}</b><span class="muted chico">/ ${s.cupoPorGrupo} por día</span></div><div class="barra"><i style="width:${Math.min(100, 100 * n / s.cupoPorGrupo)}%"></i></div></div>`; }).join('')}
     <p class="muted chico" style="margin-bottom:0">Chicos distintos con al menos un día esta semana.</p></div>`).join('');
   $('#adCuerpo').innerHTML = `
-    <div class="kpis"><div class="kpi"><span>Chicos</span><b>${K.chicos}</b></div><div class="kpi"><span>Facturado</span><b>${pesos(K.facturado)}</b></div>
-    <div class="kpi"><span>Cobrado</span><b style="color:var(--ok)">${pesos(K.cobrado)}</b></div><div class="kpi"><span>Por cobrar</span><b style="color:var(--mal)">${pesos(K.pendiente)}</b></div>
+    <div class="kpis"><div class="kpi"><span>Chicos</span><b>${K.chicos}</b></div>${K.facturado == null ? '' : `<div class="kpi"><span>Facturado</span><b>${pesos(K.facturado)}</b></div>
+    <div class="kpi"><span>Cobrado</span><b style="color:var(--ok)">${pesos(K.cobrado)}</b></div><div class="kpi"><span>Por cobrar</span><b style="color:var(--mal)">${pesos(K.pendiente)}</b></div>`}
     <div class="kpi"><span>Avisos de familias hoy</span><b>${A.avisosHoy}</b></div><div class="kpi"><span>Interesados</span><b>${K.interesados}</b></div><div class="kpi"><span>Mails disponibles hoy</span><b>${K.cuotaMail}</b></div></div>
     ${(A.sinApto || []).length ? `<div class="card" style="border-color:var(--mal)"><h3>🩺 Sin apto físico (${A.sinApto.length})</h3><p class="muted chico" style="margin:0 0 6px">Empiezan en los próximos 7 días. Sin apto no pueden empezar. A las familias les llega un recordatorio cada 3 días.</p>
       ${A.sinApto.map(x => `<div class="lista-item"><div class="crece"><b>${esc(x.chico)}</b> <span class="muted chico">${esc(x.adulto)}</span><div class="muted chico">Empieza ${fLarga(x.empieza)}${A.sede === 'todas' ? ' · ' + esc(nomSede(x.sede)) : ''}
@@ -1425,7 +1452,7 @@ function crearGrupo(btn, sedeId, base) {
 }
 function htmlDeuda(i) {
   return `<div class="lista-item"><div class="crece"><b>${esc(i.chico)}</b> <span class="muted chico">${esc(i.adulto)}</span><div class="muted chico">${i.modalidad === 'Evento' || i.modalidad === 'Cargo' ? (i.modalidad === 'Cargo' ? '⏰ ' : '🎉 ') + esc(i.turno) + ' · ' : ''}${i.modalidad === 'Cargo' ? 'del ' + fCorta(i.desde) : i.vencida ? '<b style="color:var(--mal)">ya empezó</b>' : 'empieza ' + fCorta(i.desde)} · ${esc(nomSede(i.sede))} · ${esc(i.estado)}</div></div>
-    <b>${pesos(i.saldo)}</b><div class="fila" style="gap:4px"><button class="btn xs" onclick="formPago('${i.id}')">Pago</button><a class="btn xs wa" target="_blank" href="${esc(i.wa)}">WA</a><button class="btn xs claro" onclick="recordar(this,'${i.id}','deuda')">Mail</button></div></div>`;
+    <b>${pesos(i.saldo)}</b>${NIV() === 'contador' ? '' : `<div class="fila" style="gap:4px"><button class="btn xs" onclick="formPago('${i.id}')">Pago</button><a class="btn xs wa" target="_blank" href="${esc(i.wa)}">WA</a><button class="btn xs claro" onclick="recordar(this,'${i.id}','deuda')">Mail</button></div>`}</div>`;
 }
 function recordar(btn, id, tipo) { conBoton(btn, async () => { await api('recordar', { inscripcionId: id, tipo }, 'admin'); toast('Mail enviado ✓'); }); }
 async function registrarPagoForm(btn, id) {
@@ -1463,7 +1490,7 @@ function aInsc() {
     <div class="grid2"><div><label>Estado</label><select onchange="FI.estado=this.value;listaInsc()"><option value="">Todos</option>${PUB.estados.map(e => `<option ${e === FI.estado ? 'selected' : ''}>${e}</option>`).join('')}</select></div>
     <div><label>Grupo</label><select onchange="FI.grupo=this.value;listaInsc()"><option value="">Todos</option>${PUB.grupos.map(g => `<option value="${g.id}" ${g.id === FI.grupo ? 'selected' : ''}>${esc(g.nombre)}</option>`).join('')}</select></div></div></div>
     <div class="fila" style="margin-top:10px"><label class="opcion ${FI.vigentes ? 'on' : ''}" style="margin:0"><input type="checkbox" ${FI.vigentes ? 'checked' : ''} onchange="FI.vigentes=this.checked;aInsc()"><span>Solo con días por delante</span></label>
-    <button class="btn sm claro" onclick="exportarCSV()">⬇ Exportar planilla</button><a class="btn sm claro" target="_blank" href="${A.planilla}">Abrir Google Sheet</a></div></div>
+    <button class="btn sm claro" onclick="exportarCSV()">⬇ Exportar planilla</button>${A.planilla ? `<a class="btn sm claro" target="_blank" href="${A.planilla}">Abrir Google Sheet</a>` : ''}</div></div>
     <div id="listaInsc"></div>`;
   listaInsc();
 }
@@ -1488,10 +1515,10 @@ function fichaAdmin(id) {
     ${r('Adulto', f.adulto)}${r('Mail', f.email)}${r('WhatsApp', f.whatsapp)}${r('Emergencia', f.emergencia)}${r('Retiran', f.autorizados)}${r('Nos conoció por', f.comoNosConocio)}</table>
     ${(() => { const hs = hermanosDe(i); return hs.length ? `<h4 style="margin:14px 0 4px">👨‍👩‍👧 Hermanos (misma familia)</h4>${hs.map(h => `<div class="lista-item"><div class="crece"><b>${esc(h.chico)}</b><div class="muted chico">${esc(h.turno)} · ${fCorta(h.desde)} al ${fCorta(h.hasta)} · ${esc(h.estado)}</div></div><div class="derecha"><b>${h.saldo > 0 ? 'Debe ' + pesos(h.saldo) : h.saldo < 0 ? 'A favor ' + pesos(-h.saldo) : 'Pagado ✓'}</b><br><button class="btn xs claro" onclick="fichaAdmin('${h.id}')">Ver ficha</button></div></div>`).join('')}
       <p class="muted chico" style="margin:4px 0 0">Familia: total ${pesos([i].concat(hs).reduce((a, x) => a + x.total, 0))} · pagado ${pesos([i].concat(hs).reduce((a, x) => a + x.pagado, 0))} · saldo <b>${pesos([i].concat(hs).reduce((a, x) => a + x.saldo, 0))}</b></p>` : ''; })()}
-    ${(() => { const ps = (A.pagos || []).filter(x => x.inscripcionId === i.id); return ps.length ? `<h4 style="margin:14px 0 4px">💳 Pagos de ${esc(i.chico.split(' ')[0])}</h4>${ps.map(x => `<div class="lista-item"><div class="crece"><b>${pesos(x.monto)}</b> · ${esc(x.medio)}<div class="muted chico">${fCorta(x.fecha)}${x.nota ? ' · ' + esc(x.nota) : ''}</div></div>${/^Anulado/.test(x.medio) ? '<span class="chip">Anulado</span>' : `<button class="btn xs mal" onclick="anularPago(this,'${x.id}','${id}')">Anular</button>`}</div>`).join('')}` : ''; })()}
+    ${(() => { const ps = (A.pagos || []).filter(x => x.inscripcionId === i.id); return ps.length ? `<h4 style="margin:14px 0 4px">💳 Pagos de ${esc(i.chico.split(' ')[0])}</h4>${ps.map(x => `<div class="lista-item"><div class="crece"><b>${pesos(x.monto)}</b> · ${esc(x.medio)}<div class="muted chico">${fCorta(x.fecha)}${x.nota ? ' · ' + esc(x.nota) : ''}</div></div>${/^Anulado/.test(x.medio) ? '<span class="chip">Anulado</span>' : !DUENO() ? '' : `<button class="btn xs mal" onclick="anularPago(this,'${x.id}','${id}')">Anular</button>`}</div>`).join('')}` : ''; })()}
     <label>Grupo</label><select id="fgGrupo">${gruposDe(i.sede).map(g => `<option value="${g.id}" ${g.id === i.grupo ? 'selected' : ''}>${g.emoji} ${esc(g.nombre)}</option>`).join('')}</select>
     ${i.modalidad !== 'Evento' && i.modalidad !== 'Cargo' && i.estado !== 'Cancelada' ? planEditable(i) : ''}
-    <div class="grid2"><div><label>Total (corregir precio)</label><input type="number" id="fgTotal" value="${i.total}"></div><div><label>Notas</label><input type="text" id="fgNotas" value="${esc(i.notas || '')}"></div></div>
+    <div class="grid2">${DUENO() ? `<div><label>Total (corregir precio)</label><input type="number" id="fgTotal" value="${i.total}"></div>` : ''}<div><label>Notas</label><input type="text" id="fgNotas" value="${esc(i.notas || '')}"></div></div>
     <div class="fila" style="margin-top:14px">
       <button class="btn" onclick="guardarFicha(this,'${id}')">Guardar</button>
       <button class="btn claro" onclick="cerrarModal();formPago('${id}')">Registrar pago</button>
@@ -1515,7 +1542,7 @@ function planEditable(i) {
     <p class="muted chico">Mismos días (${i.dias.length}). Se recalcula con los precios de su etapa y se mantiene la inscripción que ya pagó.</p>
     <label>Turno</label><select id="peTurno" onchange="peRefrescar('${i.id}')">${P.turnos.map(t => `<option value="${t.id}" ${t.id === tAct ? 'selected' : ''}>${esc(t.nombre)} · ${esc(t.horario || '')}</option>`).join('')}</select>
     <label>Opcionales</label><div id="peExtras">${P.extras.map(e => `<label class="opcion" style="margin:4px 0" data-turnos="${(e.turnos || []).join(',')}"><input type="checkbox" class="peEx" value="${e.id}" ${exAct.includes(e.nombre) ? 'checked' : ''} onchange="peCalcular('${i.id}')"><span>${esc(e.nombre)} <small class="muted">${esc(e.precioSemana ? pesos(e.precioSemana) + '/sem' : pesos(e.precioDia) + '/día')}</small></span></label>`).join('')}</div>
-    <div class="grid2"><div><label>Descuento ($)</label><input type="number" id="peDesc" value="${i.descuento || 0}" oninput="peCalcular('${i.id}')"></div><div><label>Motivo</label><input type="text" id="peMotivo" placeholder="Ej.: precio preventa – familia de Facundo"></div></div>
+    <div class="grid2"><div><label>Descuento ($)</label><input type="number" id="peDesc" value="${i.descuento || 0}" oninput="peCalcular('${i.id}')">${!DUENO() && A.topeDescuentoPct ? `<small class="muted">Hasta ${A.topeDescuentoPct}% de la cuota; más que eso lo aprueba la dirección.</small>` : ''}</div><div><label>Motivo</label><input type="text" id="peMotivo" placeholder="Ej.: precio preventa – familia de Facundo"></div></div>
     <div id="peCuenta" class="muted chico" style="margin-top:10px"></div>
     <button class="btn full" style="margin-top:10px" onclick="peGuardar(this,'${i.id}')">Guardar turno, opcionales y descuento</button></details>`;
 }
@@ -1546,7 +1573,7 @@ function guardarFicha(btn, id) {
   const i = A.inscripciones.find(x => x.id === id);
   conBoton(btn, async () => {
     if (val('fgGrupo') !== i.grupo) await api('asignarGrupo', { chicoId: i.chicoId, grupo: val('fgGrupo') }, 'admin');
-    if (i.estado !== 'Cancelada' && (Number(val('fgTotal')) !== i.total || val('fgNotas') !== (i.notas || ''))) await api('cambiarEstado', { inscripcionId: id, estado: 'Pendiente', total: val('fgTotal'), notas: val('fgNotas') }, 'admin');
+    if (i.estado !== 'Cancelada' && ((document.getElementById('fgTotal') && Number(val('fgTotal')) !== i.total) || val('fgNotas') !== (i.notas || ''))) await api('cambiarEstado', { inscripcionId: id, estado: 'Pendiente', total: document.getElementById('fgTotal') ? val('fgTotal') : undefined, notas: val('fgNotas') }, 'admin');
     cerrarModal(); toast('Guardado ✓'); adminCargar();
   });
 }
@@ -1563,12 +1590,12 @@ function aCobros() {
   const porMedio = {}; A.pagos.forEach(p => porMedio[p.medio] = (porMedio[p.medio] || 0) + p.monto);
   const pend = A.comprobantes.filter(c => c.estado === 'Pendiente');
   $('#adCuerpo').innerHTML = `
-    <div class="card" ${pend.length ? 'style="border:2px solid var(--aviso)"' : ''}><h3>🧾 Comprobantes para revisar (${pend.length})</h3>
+    ${NIV() === 'contador' ? '' : `<div class="card" ${pend.length ? 'style="border:2px solid var(--aviso)"' : ''}><h3>🧾 Comprobantes para revisar (${pend.length})</h3>
       ${pend.map(c => `<div class="lista-item"><div class="crece"><b>${esc(c.chico)}</b><div class="muted chico">${esc(c.fecha)}${A.sede === 'todas' ? ' · ' + esc(nomSede(c.sede)) : ''}${c.nota ? ' · ' + esc(c.nota) : ''}</div>
         <a class="chico" href="${esc(c.archivo)}" target="_blank" rel="noopener">Ver comprobante ↗</a></div>
         <input type="number" id="cm${c.id}" value="${c.monto}" style="width:110px" aria-label="Monto">
-        <div class="fila" style="gap:4px;flex-direction:column"><button class="btn xs" onclick="revisarComp(this,'${c.id}',true)">✓ Aprobar</button><button class="btn xs claro" onclick="revisarComp(this,'${c.id}',false)">Rechazar</button></div></div>`).join('') || '<p class="muted">No hay comprobantes pendientes. Las familias los suben desde el link de pago o su cuenta.</p>'}</div>
-    <div class="kpis"><div class="kpi"><span>Cobrado</span><b>${pesos(A.kpis.cobrado)}</b></div><div class="kpi"><span>Por cobrar</span><b style="color:var(--mal)">${pesos(A.kpis.pendiente)}</b></div>
+        <div class="fila" style="gap:4px;flex-direction:column"><button class="btn xs" onclick="revisarComp(this,'${c.id}',true)">✓ Aprobar</button><button class="btn xs claro" onclick="revisarComp(this,'${c.id}',false)">Rechazar</button></div></div>`).join('') || '<p class="muted">No hay comprobantes pendientes. Las familias los suben desde el link de pago o su cuenta.</p>'}</div>`}
+    <div class="kpis">${A.kpis.cobrado == null ? '' : `<div class="kpi"><span>Cobrado</span><b>${pesos(A.kpis.cobrado)}</b></div><div class="kpi"><span>Por cobrar</span><b style="color:var(--mal)">${pesos(A.kpis.pendiente)}</b></div>`}
     ${Object.keys(porMedio).map(m => `<div class="kpi"><span>${esc(m)}</span><b>${pesos(porMedio[m])}</b></div>`).join('')}</div>
     <div class="card"><h3>Deben (${A.deudas.length})</h3><p class="muted chico">A los que ya empezaron o empiezan en 3 días les llega un recordatorio automático cada 3 días.</p>${A.deudas.map(htmlDeuda).join('') || '<p class="muted">Todo al día. 🎉</p>'}</div>
     <div class="card"><h3>Últimos pagos</h3>${A.pagos.slice(0, 60).map(p => `<div class="lista-item"><div class="crece"><b>${esc(p.chico)}</b><div class="muted chico">${fLarga(p.fecha)} · ${esc(p.medio)}${p.nota ? ' · ' + esc(p.nota) : ''}${A.sede === 'todas' ? ' · ' + esc(nomSede(p.sede)) : ''}</div></div><b>${pesos(p.monto)}</b></div>`).join('') || '<p class="muted">Todavía no hay pagos.</p>'}</div>`;
@@ -1711,22 +1738,22 @@ function nominaMuni() {
 function aProfes() {
   const pend = A.profes.filter(p => p.pendiente);
   const lista = A.profes.filter(p => !p.pendiente && (!FROL || p.rol === FROL));
-  const tot = lista.reduce((a, p) => (a.d += p.liq.devengado, a.p += p.liq.pagado, a), { d: 0, p: 0 });
+  const plata = DUENO(), tot = lista.reduce((a, p) => (p.liq && (a.d += p.liq.devengado, a.p += p.liq.pagado), a), { d: 0, p: 0 });
   $('#adCuerpo').innerHTML = `${pend.length ? `<div class="card" style="border:2px solid var(--amarillo, #F5C542)"><h3>🙋 Solicitudes de alta (${pend.length})</h3>
     <p class="muted chico">Pidieron entrar a la app del equipo. Al aceptar, completá grupos, forma de pago y valor: le llega un mail con el acceso.</p>
     ${pend.map(p => `<div class="lista-item" style="flex-wrap:wrap"><div class="crece"><b>${esc(p.nombre)}</b><div class="muted chico">${esc(rolTxt(p.rol))} · ${esc(p.email)} · ${esc(p.whatsapp || '')}</div></div>
       <button class="btn xs" onclick="formProfe('${p.id}')">Aceptar</button><button class="btn xs claro" onclick="rechazarAlta('${p.id}',this)">Rechazar</button></div>`).join('')}</div>` : ''}
     <div class="card"><h3>Hoy</h3><div id="eqCuerpo"><div class="vacio"><span class="spin"></span></div></div></div>
-    <h2 class="serif" style="font-size:30px;margin-top:22px">Personas y pagos</h2>
-    <div class="fila"><div class="crece"><label>Quincena</label>${selPeriodo(A.mes, "aMes=this.value;adminCargar('profes')")}</div>
+    <h2 class="serif" style="font-size:30px;margin-top:22px">${plata ? 'Personas y pagos' : 'Personas'}</h2>
+    <div class="fila">${plata ? `<div class="crece"><label>Quincena</label>${selPeriodo(A.mes, "aMes=this.value;adminCargar('profes')")}</div>` : ''}
     <div class="crece"><label>Rol</label><select onchange="FROL=this.value;aProfes()"><option value="">Todos</option>${A.roles.map(r => `<option value="${r.id}" ${r.id === FROL ? 'selected' : ''}>${r.emoji} ${esc(r.nombre)}</option>`).join('')}</select></div>
     <button class="btn" style="margin-top:28px" onclick="formProfe()">+ Persona</button><button class="btn claro" style="margin-top:28px" onclick="aDocs()">📄 Documentación muni</button></div>
-    <div class="kpis"><div class="kpi"><span>A pagar en la quincena</span><b>${pesos(tot.d)}</b></div><div class="kpi"><span>Pagado</span><b>${pesos(tot.p)}</b></div><div class="kpi"><span>Debemos</span><b style="color:var(--mal)">${pesos(tot.d - tot.p)}</b></div></div>
+    ${!plata ? '' : `<div class="kpis"><div class="kpi"><span>A pagar en la quincena</span><b>${pesos(tot.d)}</b></div><div class="kpi"><span>Pagado</span><b>${pesos(tot.p)}</b></div><div class="kpi"><span>Debemos</span><b style="color:var(--mal)">${pesos(tot.d - tot.p)}</b></div></div>`}
     ${lista.map(p => `<div class="card" style="${p.activo ? '' : 'opacity:.55'}"><div class="fila"><div class="crece"><h3 style="margin:0">${esc(p.nombre)} ${p.adentro ? '<span class="chip ok">Adentro</span>' : ''}</h3>
-      <div class="muted chico"><b>${esc(rolTxt(p.rol))}</b> · ${esc(nomSede(p.sede))} · ${esc(String(p.grupos || '').split(',').filter(Boolean).map(nGrupo).join(', ') || 'sin grupo')} · ${esc(PUB.formasPago[p.formaPago] || p.formaPago)} ${pesos(p.valor)}</div></div>
+      <div class="muted chico"><b>${esc(rolTxt(p.rol))}</b> · ${esc(nomSede(p.sede))} · ${esc(String(p.grupos || '').split(',').filter(Boolean).map(nGrupo).join(', ') || 'sin grupo')} ${plata ? '· ' + esc(PUB.formasPago[p.formaPago] || p.formaPago) + ' ' + pesos(p.valor) : ''}</div></div>
       <button class="btn xs claro" onclick="formProfe('${p.id}')">Editar</button></div>
-      <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div class="kpi"><span>${p.liq.forma === 'hora' ? 'Horas' : 'Días'}</span><b>${p.liq.forma === 'hora' ? String(p.liq.horas).replace('.', ',') : p.liq.dias}</b>${p.liq.feriados ? `<span style="text-transform:none">+${p.liq.feriados} feriado</span>` : ''}${p.liq.faltas ? `<span style="text-transform:none;color:var(--mal)">${p.liq.faltas} falta${p.liq.faltas > 1 ? 's' : ''}</span>` : ''}</div><div class="kpi"><span>Le toca</span><b>${pesos(p.liq.devengado)}</b></div><div class="kpi"><span>Pagado</span><b>${pesos(p.liq.pagado)}</b></div><div class="kpi"><span>Debemos</span><b style="color:${p.liq.saldo > 0 ? 'var(--mal)' : 'inherit'}">${pesos(p.liq.saldo)}</b></div></div>
-      <div class="fila"><button class="btn xs" onclick="formPagoProfe('${p.id}')">Registrar pago</button><button class="btn xs claro" onclick="verTurnos('${p.id}')">Horas del mes</button><button class="btn xs claro" onclick="formMarcaje('${p.id}')">Marcaje a mano</button>
+      ${!plata || !p.liq ? '' : `<div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div class="kpi"><span>${p.liq.forma === 'hora' ? 'Horas' : 'Días'}</span><b>${p.liq.forma === 'hora' ? String(p.liq.horas).replace('.', ',') : p.liq.dias}</b>${p.liq.feriados ? `<span style="text-transform:none">+${p.liq.feriados} feriado</span>` : ''}${p.liq.faltas ? `<span style="text-transform:none;color:var(--mal)">${p.liq.faltas} falta${p.liq.faltas > 1 ? 's' : ''}</span>` : ''}</div><div class="kpi"><span>Le toca</span><b>${pesos(p.liq.devengado)}</b></div><div class="kpi"><span>Pagado</span><b>${pesos(p.liq.pagado)}</b></div><div class="kpi"><span>Debemos</span><b style="color:${p.liq.saldo > 0 ? 'var(--mal)' : 'inherit'}">${pesos(p.liq.saldo)}</b></div></div>`}
+      <div class="fila">${plata ? `<button class="btn xs" onclick="formPagoProfe('${p.id}')">Registrar pago</button><button class="btn xs claro" onclick="verTurnos('${p.id}')">Horas del mes</button><button class="btn xs claro" onclick="formMarcaje('${p.id}')">Marcaje a mano</button>` : ''}
       ${p.docs ? `<button class="btn xs claro" onclick="aDocs('${p.id}')">📄 Docs ${p.docs.aprobados}/${p.docs.total}${p.docs.revisar ? ' · ' + p.docs.revisar + ' para revisar' : ''}</button>` : ''}
       ${p.whatsapp ? `<a class="btn xs wa" target="_blank" href="${wa(p.whatsapp, 'Hola ' + p.nombre.split(' ')[0] + '!')}">WhatsApp</a>` : ''}</div></div>`).join('') || '<div class="vacio">Sumá a cada persona del equipo con su mail: entran a la app con ese mail.</div>'}`;
   EQ = { rol: 'admin' }; eqCargar();
@@ -1741,12 +1768,12 @@ function formProfe(id) {
   const gs = String(p.grupos || '').split(',');
   modal(`<h3>${id ? 'Editar' : 'Sumar al equipo'}</h3>
     <label>Nombre</label><input type="text" id="pfNom" value="${esc(p.nombre || '')}">
-    <label>Rol</label><select id="pfRol" onchange="document.getElementById('pfForma').value=this.value==='guardavidas'?'hora':'quincena'">${A.roles.filter(r => r.id !== 'admin' || A.sesionSede === 'todas').map(r => `<option value="${r.id}" ${r.id === p.rol ? 'selected' : ''}>${r.emoji} ${esc(r.nombre)}</option>`).join('')}</select>
-    <p class="muted chico" style="margin:4px 0 0">Profe y auxiliar de área: asistencia de sus grupos y fotos (obligatoria para cerrar el turno) · Guardavidas: lista de pileta · Coordinador/a: todos los grupos, fichas de salud, equipo y turnos, aprueba fotos, cronograma · Administración: todo, plata incluida.</p>
+    <label>Rol</label><select id="pfRol" onchange="document.getElementById('pfForma').value=this.value==='guardavidas'?'hora':'quincena'">${A.roles.filter(r => DUENO() ? (r.id !== 'admin' || A.sesionSede === 'todas') : (!['admin', 'administrativo', 'contador'].includes(r.id) || r.id === p.rol)).map(r => `<option value="${r.id}" ${r.id === p.rol ? 'selected' : ''}>${r.emoji} ${esc(r.nombre)}</option>`).join('')}</select>
+    <p class="muted chico" style="margin:4px 0 0">Profe y auxiliar de área: asistencia de sus grupos y fotos (obligatoria para cerrar el turno) · Guardavidas: lista de pileta · Coordinador/a: todos los grupos, fichas de salud, equipo y turnos, aprueba fotos, cronograma · Administrativo/a: inscripciones, cobros y equipo, sin ver sueldos · Contador/a: solo números · Dirección: todo.</p>
     <div class="grid2"><div><label>Mail <small>(entra con este)</small></label><input type="email" id="pfMail" value="${esc(p.email || '')}"></div><div><label>WhatsApp</label><input type="tel" id="pfWa" value="${esc(p.whatsapp || '')}"></div></div>
     ${A.sesionSede === 'todas' ? `<label>Sede</label><select id="pfSede"><option value="ambas">Ambas</option>${PUB.sedes.map(s => `<option value="${s.id}" ${s.id === p.sede ? 'selected' : ''}>${esc(s.nombre)}</option>`).join('')}</select>` : ''}
     <label>Grupos a cargo <small>(profes y auxiliares)</small></label>${PUB.grupos.map(g => `<label class="opcion" style="margin:4px 0"><input type="checkbox" class="pfG" value="${g.id}" ${gs.includes(g.id) ? 'checked' : ''}><span>${g.emoji} ${esc(g.nombre)}${g.sede ? ' · ' + esc(nomSede(g.sede)) : ''}</span></label>`).join('')}
-    <div class="grid2"><div><label>Forma de pago</label><select id="pfForma">${Object.keys(PUB.formasPago).map(k => `<option value="${k}" ${k === p.formaPago ? 'selected' : ''}>${PUB.formasPago[k]}</option>`).join('')}</select></div><div><label>Valor</label><input type="number" id="pfValor" value="${p.valor || ''}"></div></div>
+    <div class="grid2" ${DUENO() ? '' : 'hidden'}><div><label>Forma de pago</label><select id="pfForma">${Object.keys(PUB.formasPago).map(k => `<option value="${k}" ${k === p.formaPago ? 'selected' : ''}>${PUB.formasPago[k]}</option>`).join('')}</select></div><div><label>Valor</label><input type="number" id="pfValor" value="${p.valor || ''}"></div></div>
     <label>Notas</label><input type="text" id="pfNotas" value="${esc(p.notas || '')}">
     <label class="opcion ${p.activo ? 'on' : ''}"><input type="checkbox" id="pfAct" ${p.activo ? 'checked' : ''}><span>Activo (puede entrar a la app)</span></label>
     <button class="btn full" onclick="conBoton(this, async()=>{await api('guardarProfe',{id:'${id || ''}',rol:val('pfRol'),nombre:val('pfNom'),email:val('pfMail'),whatsapp:val('pfWa'),sede:val('pfSede'),grupos:[...document.querySelectorAll('.pfG:checked')].map(x=>x.value),formaPago:val('pfForma'),valor:val('pfValor'),notas:val('pfNotas'),activo:document.getElementById('pfAct').checked},'admin');cerrarModal();toast('${id ? 'Guardado' : 'Listo: le mandamos el link por mail'} ✓');adminCargar('profes')})">Guardar</button>`);

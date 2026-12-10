@@ -48,6 +48,7 @@ const CONFIG = {
   // Documentación del equipo que pide la Municipalidad (Ord. 11.852 — habilitación de colonias de vacaciones)
   // Link lindo (sin el cartel de Google) que se usa en mails y avisos. Vacío = el link de Apps Script.
   urlPublica: 'https://aldeadevalle.github.io',
+  topeDescuentoAdministrativoPct: 15,   // el perfil Administrativo puede hacer descuentos de hasta este % sin la dirección
   docsEquipo: [
     { id: 'dni',         nombre: 'DNI (frente y dorso)',                     ayuda: 'Una foto de cada lado, o un PDF.' },
     { id: 'ficha',       nombre: 'Ficha médica (formulario de la muni)',      ayuda: 'Descargá el formulario, completalo y hacelo firmar y sellar por un médico.', link: 'https://drive.google.com/file/d/1FYv9cYpQaBb5ZvLL1C-KfnY-_lF2scCY/view' },
@@ -220,8 +221,14 @@ const ROLES = {
   auxiliar:    { nombre: 'Auxiliar de área', emoji: '🙋', permisos: ['asistencia', 'fotos'] },
   guardavidas: { nombre: 'Guardavidas',    emoji: '🛟', permisos: ['pileta'] },
   coordinador: { nombre: 'Coordinador/a',  emoji: '📋', permisos: ['asistencia', 'asistenciaTodos', 'fotos', 'aprobarFotos', 'equipo', 'cronograma', 'grupos', 'salud', 'pileta'] },
-  admin:       { nombre: 'Administración', emoji: '🗂️', permisos: ['asistencia', 'asistenciaTodos', 'fotos', 'aprobarFotos', 'equipo', 'cronograma', 'grupos', 'salud', 'pileta', 'plata'] }
+  administrativo: { nombre: 'Administrativo/a', emoji: '🗂️', permisos: ['asistencia', 'asistenciaTodos', 'fotos', 'aprobarFotos', 'equipo', 'cronograma', 'grupos', 'salud', 'pileta', 'plata'], panel: 'administrativo' },
+  contador:    { nombre: 'Contador/a',     emoji: '📊', permisos: [], panel: 'contador' },
+  admin:       { nombre: 'Dirección (dueño)', emoji: '👑', permisos: ['asistencia', 'asistenciaTodos', 'fotos', 'aprobarFotos', 'equipo', 'cronograma', 'grupos', 'salud', 'pileta', 'plata'], panel: 'dueno' }
 };
+// Qué puede hacer cada perfil del panel de administración (además del dueño, que puede todo)
+const SOLO_DUENO = ['pagarProfe', 'guardarAjustes', 'guardarMP', 'subirLogo', 'guardarCarpeta', 'fijarUbicacion', 'anularPago', 'marcajeManual'];
+const CONTADOR_PUEDE = ['tablero'];
+const ROLES_PANEL = ['admin', 'administrativo', 'contador'];
 const TIPOS_AVISO = ['No va', 'Llega tarde', 'Se va temprano', 'Lo retira otra persona'];
 
 // ======== SERVIR LA PÁGINA ========
@@ -256,6 +263,12 @@ function api(accion, datos, token) {
     if (def[0] !== 'publico') {
       sesion = leerToken_(token);
       if (!sesion || sesion.r !== def[0]) return { ok: false, auth: true, error: 'Tu sesión venció. Volvé a entrar.' };
+      if (def[0] === 'admin') {
+        sesion.n = nivelPanel_(sesion);
+        if (!sesion.n) return { ok: false, auth: true, error: 'Tu usuario ya no tiene acceso a la administración.' };
+        if (sesion.n === 'contador' && CONTADOR_PUEDE.indexOf(accion) < 0) throw new Error('Tu perfil es solo de consulta.');
+        if (sesion.n === 'administrativo' && SOLO_DUENO.indexOf(accion) >= 0) throw new Error('Eso lo hace la dirección.');
+      }
     }
     return { ok: true, data: def[1](datos || {}, sesion) };
   } catch (err) {
@@ -790,20 +803,37 @@ function accVerificarCodigo_(d) {
   const out = { token: firmar_({ r: rol, e: email, x: Date.now() + 150 * 86400000 }), rol, email };
   if (rol === 'profe') {
     const p = filas_('Profes').filter(x => normEmail_(x.email) === email && esSi_(x.activo))[0];
-    if (p && rolDe_(p) === 'admin') out.tokenAdmin = firmar_({ r: 'admin', s: p.sede === 'ambas' || !p.sede ? 'todas' : p.sede, x: Date.now() + 14 * 3600000 });
+    if (p && ROLES[rolDe_(p)].panel) {
+      out.tokenAdmin = firmar_({ r: 'admin', e: email, s: p.sede === 'ambas' || !p.sede ? 'todas' : p.sede, x: Date.now() + 14 * 3600000 });
+      out.panel = ROLES[rolDe_(p)].panel;
+    }
   }
   return out;
 }
 
 function accAdminLogin_(d) {
   const pin = String(d.pin || '').trim(), cfg = config_();
+  const cache = CacheService.getScriptCache(), fallas = Number(cache.get('pinFallas') || 0);
+  // Bloqueo: después de 8 PIN incorrectos, 15 minutos sin poder probar (y aviso por mail)
+  if (fallas >= 8) throw new Error('Demasiados intentos. Probá de nuevo en 15 minutos.');
   let sede = null;
   if (pin && pin === String(cfg.pinGeneral)) sede = 'todas';
   Object.keys(CONFIG.sedes).forEach(id => { if (pin && pin === String(cfg['pin_' + id])) sede = id; });
-  if (!sede) { Utilities.sleep(800); throw new Error('PIN incorrecto.'); }
-  return { token: firmar_({ r: 'admin', s: sede, x: Date.now() + 14 * 3600000 }), sede };
+  if (!sede) {
+    cache.put('pinFallas', String(fallas + 1), 900);
+    if (fallas + 1 === 8) try { avisarAdmin_('aldea', '⚠️ Muchos intentos de PIN en la administración', '<p>Alguien probó 8 PIN incorrectos para entrar a la administración. Quedó bloqueado 15 minutos.</p><p>Si no fuiste vos, cambiá el PIN en la planilla (hoja Config → pinGeneral) por uno largo.</p>'); } catch (e) { Logger.log(e); }
+    Utilities.sleep(1500); throw new Error('PIN incorrecto.');
+  }
+  cache.remove('pinFallas');
+  return { token: firmar_({ r: 'admin', n: 'dueno', s: sede, x: Date.now() + 14 * 3600000 }), sede, panel: 'dueno' };
 }
 
+/** Perfil del panel: dueño (PIN o rol Dirección), administrativo o contador. Si entró con su mail, se revisa que siga activo y con ese rol. */
+function nivelPanel_(sesion) {
+  if (!sesion.e) return sesion.n || 'dueno';   // PIN
+  const p = filas_('Profes').filter(x => normEmail_(x.email) === sesion.e && esSi_(x.activo))[0];
+  return p && ROLES[rolDe_(p)].panel || '';
+}
 function firmar_(obj) {
   const p = Utilities.base64EncodeWebSafe(JSON.stringify(obj));
   return p + '.' + Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(p, secreto_()));
@@ -1427,8 +1457,8 @@ function accTablero_(d, sesion) {
     const k = i.sede + '|' + i.grupo; porGrupo[k] = (porGrupo[k] || 0) + 1;
   });
   const sum = (arr, k) => arr.reduce((a, x) => a + (Number(x[k]) || 0), 0);
-  return {
-    sede, sesionSede: sesion.s, hoy, mes,
+  return filtrarTablero_(sesion, {
+    sede, sesionSede: sesion.s, nivel: sesion.n || 'dueno', topeDescuentoPct: CONFIG.topeDescuentoAdministrativoPct || 0, hoy, mes,
     kpis: {
       chicos: Object.keys(activas.reduce((a, i) => (a[i.chicoId] = 1, a), {})).length,
       inscripciones: activas.length, facturado: sum(activas, 'total'), cobrado: sum(activas, 'pagado'), pendiente: sum(activas, 'saldo'),
@@ -1456,7 +1486,30 @@ function accTablero_(d, sesion) {
     roles: Object.keys(ROLES).map(k => ({ id: k, nombre: ROLES[k].nombre, emoji: ROLES[k].emoji })),
     avisosHoy: filas_('AvisosFamilia').filter(a => a.estado !== 'anulado' && iso_(a.fecha) === hoy && enSede_(sede, a.sede)).length,
     url: ScriptApp.getService().getUrl(), planilla: SpreadsheetApp.getActiveSpreadsheet().getUrl()
-  };
+  });
+}
+/**
+ * Cada perfil ve lo suyo:
+ *  · Administrativo: todo lo del día a día, pero NO los totales del negocio ni lo que cobra el equipo.
+ *  · Contador: solo números (cobros, saldos, pagos al equipo); sin fichas ni datos de salud de los chicos.
+ */
+function filtrarTablero_(sesion, t) {
+  const n = sesion.n || 'dueno';
+  if (n === 'dueno') return t;
+  if (n === 'administrativo') {
+    t.kpis.facturado = t.kpis.cobrado = t.kpis.pendiente = null;
+    t.profes.forEach(p => { delete p.valor; delete p.formaPago; delete p.liq; });
+    t.planilla = '';   // la planilla tiene la hoja de pagos al equipo
+    return t;
+  }
+  // contador
+  t.chicos = []; t.sinApto = []; t.vencen = []; t.tematicas = []; t.cronograma = []; t.eventos = []; t.sobrecupos = []; t.comprobantes = [];
+  t.familias = t.familias.map(f => ({ id: f.id, adulto: f.adulto }));
+  t.inscripciones.forEach(i => { delete i.email; delete i.whatsapp; delete i.notas; });
+  t.deudas.forEach(i => { delete i.email; delete i.whatsapp; delete i.wa; });
+  t.profes = t.profes.filter(p => p.activo).map(p => ({ id: p.id, nombre: p.nombre, rol: p.rol, sede: p.sede, formaPago: p.formaPago, valor: p.valor, liq: p.liq, activo: true, grupos: '' }));
+  t.planilla = ''; t.ajustes = {}; t.marcas = []; t.ubicaciones = [];
+  return t;
 }
 
 function semanaActual_(sedeId, hoy) {
@@ -1513,7 +1566,10 @@ function accCambiarEstado_(d, sesion) {
   const i = filaInsc_(d.inscripcionId, sesion);
   if (d.estado === 'Cancelada') { actualizar_('Inscripciones', i._fila, { estado: 'Cancelada' }); return { estado: 'Cancelada' }; }
   actualizar_('Inscripciones', i._fila, { estado: 'Pendiente' });
-  if (d.total !== undefined && d.total !== '') actualizar_('Inscripciones', i._fila, { total: Math.round(Number(d.total)) || 0 });
+  if (d.total !== undefined && d.total !== '' && Math.round(Number(d.total)) !== Number(i.total)) {
+    if (sesion.n !== 'dueno') throw new Error('Para cambiar el precio usá "Cambiar turno, opcionales o descuento". Los ajustes a mano los hace la dirección.');
+    actualizar_('Inscripciones', i._fila, { total: Math.round(Number(d.total)) || 0 });
+  }
   if (d.notas !== undefined) actualizar_('Inscripciones', i._fila, { notas: limpio_(d.notas) });
   return recalcularInsc_(i.id);
 }
@@ -1541,6 +1597,9 @@ function accEditarPlanInsc_(d, sesion) {
   const q = cotizarPuro_(pub, plan, 1, { hoy: hoy_(), etapaId: etapa.id, sinMatricula: [true] });
   if (!q.cantDias) throw new Error('No pude recalcular: la inscripción no tiene días.');
   const descuento = Math.max(0, Math.round(Number(d.descuento) || 0));
+  const tope = Math.round(q.base * (CONFIG.topeDescuentoAdministrativoPct || 0) / 100);
+  if (sesion.n !== 'dueno' && descuento > tope && descuento !== (Number(i.descuento) || 0))
+    throw new Error('Descuentos de más de ' + pesos_(tope) + ' (' + CONFIG.topeDescuentoAdministrativoPct + '%) los aprueba la dirección.');
   const matricula = Number(i.matricula) || 0;
   const total = Math.max(0, q.subtotal - descuento + matricula);
   const pagado = Number(i.pagado) || 0;
@@ -1584,6 +1643,12 @@ function accGuardarProfe_(d, sesion) {
     rol: ROLES[d.rol] ? d.rol : 'profe' };
   if (datos.rol === 'admin' && sesion.s !== 'todas') throw new Error('Solo la administración general puede dar rol de administración.');
   const todos = filas_('Profes');
+  if (sesion.n !== 'dueno') {
+    const previo = d.id && todos.filter(p => p.id === d.id)[0];
+    if (ROLES_PANEL.indexOf(datos.rol) >= 0 || (previo && ROLES_PANEL.indexOf(rolDe_(previo)) >= 0)) throw new Error('Los roles de administración y contador los asigna la dirección.');
+    // Lo que cobra cada uno lo define la dirección
+    datos.formaPago = previo ? previo.formaPago : 'hora'; datos.valor = previo ? Number(previo.valor) || 0 : 0;
+  }
   if (todos.some(p => normEmail_(p.email) === email && p.id !== d.id)) throw new Error('Ya hay alguien del equipo con ese mail.');
   const ex = d.id && todos.filter(p => p.id === d.id)[0];
   if (ex) {
