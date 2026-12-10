@@ -1109,7 +1109,7 @@ function vProfe(tab) {
   prTab = tab;
   const activa = tabs.some(t => t[0] === tab) ? tab : 'mas';
   pintar(`<header class="top"><div class="marca">☀️ ${esc(PR.profe.nombre.split(' ')[0])} <small>${PR.profe.emoji} ${esc(PR.profe.rolNombre)}</small></div>
-    ${LS.get('tok_admin') ? `<button onclick="location.href=PUB.url+'?p=admin'">Admin</button>` : ''}<button onclick="profeCargar()">↻</button></header>
+    <button onclick="abrirIA('profe')" title="Asistente">🤖</button>${LS.get('tok_admin') ? `<button onclick="location.href=PUB.url+'?p=admin'">Admin</button>` : ''}<button onclick="profeCargar()">↻</button></header>
   <div class="wrap" id="prCuerpo"></div>
   <nav class="nav">${tabs.map(t => `<button class="${t[0] === activa ? 'on' : ''}" onclick="vProfe('${t[0]}');scrollTo(0,0)"><i>${t[1]}</i>${t[2]}</button>`).join('')}</nav>`);
   ({ hoy: pHoy, asis: pAsis, subir: pSubir, semana: pSemana, horas: pHoras, equipo: pEquipo, pileta: () => pFichas('pileta'), salud: () => pFichas('salud'), mas: pMas, contenido: pContenido, docs: pDocs })[tab]();
@@ -1393,10 +1393,46 @@ function vAdmin(tab) {
   if (!tabs.some(t => t[0] === tab)) tab = aTab = 'inicio';
   pintar(`<header class="top">${A.sede !== 'todas' ? logoSede(A.sede) : ''}<div class="marca">${A.sede !== 'todas' ? '' : '☀️ '}${({ administrativo: 'Administración', contador: 'Contaduría' })[NIV()] || 'Admin'} <small>${A.sede === 'todas' ? 'las dos sedes' : esc(sede(A.sede).nombre)}</small></div>
     ${A.sesionSede === 'todas' ? `<select onchange="aSede=this.value;adminCargar()"><option value="todas">Todas</option>${PUB.sedes.map(s => `<option value="${s.id}" ${s.id === A.sede ? 'selected' : ''}>${esc(s.nombre)}</option>`).join('')}</select>` : ''}
-    <button onclick="adminCargar()">↻</button>${NIV() !== 'dueno' ? `<button onclick="salir('admin')">Salir</button>` : ''}</header>
+    <button onclick="abrirIA('admin')" title="Asistente">🤖</button><button onclick="adminCargar()">↻</button>${NIV() !== 'dueno' ? `<button onclick="salir('admin')">Salir</button>` : ''}</header>
   <div class="wrap"><div class="tabs">${tabs.map(t => `<button class="${t[0] === tab ? 'on' : ''}" onclick="vAdmin('${t[0]}')">${t[1]}</button>`).join('')}</div><div id="adCuerpo"></div></div>`);
   if (NIV() === 'contador') return ({ inicio: aNumeros, cobros: aCobros, profes: aSueldos })[tab]();
   ({ inicio: aInicio, insc: aInsc, cobros: aCobros, eventos: aEventos, profes: aProfes, contenido: aContenido, mails: aMails, ajustes: aAjustes })[tab]();
+}
+/* ---- Asistente (IA) ---- */
+const IA_H = { admin: [], profe: [] };
+function iaEstado() { api('estadoIA', {}, 'admin').then(r => { const el = $('#iaEstado'); if (el) el.innerHTML = r.conectado ? '<b style="color:var(--ok)">✓ Conectado</b>' : '<b style="color:var(--mal)">No conectado</b>'; }).catch(() => {}); }
+function iaTexto(t) { return esc(t).split('**').map((x, k) => k % 2 ? '<b>' + x + '</b>' : x).join('').replace(/\n/g, '<br>'); }
+function abrirIA(rol) {
+  const ej = rol === 'admin' ? ['¿Quién debe más de $50.000?', '¿Cuántos chicos hay mañana por grupo?', 'Armame un mensaje para recordarle el saldo a una familia', '¿Cuánto sale pack 8 a 14 dos semanas con almuerzo?']
+    : ['¿Qué alergias o medicación hay en mis grupos hoy?', 'Dame 3 juegos de agua para 6 a 8 años', 'Armame el resumen del día para las familias', '¿Qué tengo en el cronograma esta semana?'];
+  modal(`<h3>🤖 Asistente</h3><p class="muted chico" style="margin-top:0">Preguntá lo que necesites de la escuela. Ve lo mismo que vos y no cambia nada en la app. Puede equivocarse: revisá montos antes de mandarlos.</p>
+    <div id="iaChat" style="max-height:55vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:10px 0"></div>
+    <div id="iaEj" class="fila" style="gap:6px;flex-wrap:wrap">${ej.map(x => `<button class="btn xs claro" onclick="$('#iaIn').value=this.textContent;iaEnviar('${rol}')">${esc(x)}</button>`).join('')}</div>
+    <div class="fila" style="margin-top:8px;align-items:flex-end"><textarea id="iaIn" class="crece" rows="2" placeholder="Escribí tu pregunta…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();iaEnviar('${rol}')}"></textarea><button class="btn" id="iaBtn" onclick="iaEnviar('${rol}')">Enviar</button></div>
+    ${IA_H[rol].length ? `<button class="btn xs claro" style="margin-top:8px" onclick="IA_H['${rol}']=[];abrirIA('${rol}')">Empezar de nuevo</button>` : ''}`);
+  iaPintar(rol);
+}
+function iaPintar(rol, pensando) {
+  const box = $('#iaChat'); if (!box) return;
+  box.innerHTML = IA_H[rol].map((m, k) => m.role === 'user'
+    ? `<div style="align-self:flex-end;background:var(--acento, #FFE9A8);padding:8px 12px;border-radius:14px 14px 2px 14px;max-width:85%">${iaTexto(m.content)}</div>`
+    : `<div style="align-self:flex-start;background:var(--fondo2, #F3F1EC);padding:8px 12px;border-radius:14px 14px 14px 2px;max-width:92%">${iaTexto(m.content)}<div><button class="btn xs claro" style="margin-top:6px" onclick="iaCopiar(this,'${rol}',${k})">Copiar</button></div></div>`).join('')
+    + (pensando ? '<div class="muted chico"><span class="spin"></span> Pensando…</div>' : '');
+  const ej = $('#iaEj'); if (ej) ej.style.display = IA_H[rol].length ? 'none' : '';
+  box.scrollTop = box.scrollHeight;
+}
+function iaCopiar(btn, rol, k) {
+  const t = IA_H[rol][k].content.split('**').join('');
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Copiado ✓')).catch(() => toast('No pude copiar: mantené apretado el texto'));
+}
+function iaEnviar(rol) {
+  const q = val('iaIn'); if (!q) return;
+  const btn = $('#iaBtn'); if (btn.disabled) return;
+  IA_H[rol].push({ role: 'user', content: q }); $('#iaIn').value = ''; btn.disabled = true; iaPintar(rol, true);
+  api(rol === 'admin' ? 'asistenteAdmin' : 'asistenteProfe', { historial: IA_H[rol], sede: rol === 'admin' && A ? A.sede : '' }, rol)
+    .then(r => { IA_H[rol].push({ role: 'assistant', content: r.texto }); })
+    .catch(e => { IA_H[rol].pop(); $('#iaIn').value = q; toast(e.message); })
+    .finally(() => { const b = $('#iaBtn'); if (b) b.disabled = false; iaPintar(rol); });
 }
 /* Perfiles del panel: dueno (todo), administrativo (sin plata del equipo ni ajustes), contador (solo números) */
 const NIV = () => (A && A.nivel) || 'dueno';
@@ -1914,7 +1950,12 @@ function mandarMail(btn, prueba) {
 }
 function aAjustes() {
   const aj = A.ajustes;
-  $('#adCuerpo').innerHTML = `${A.marcas.map(m => `<div class="card"><div class="fila">${logoSede(m.id, 64, true)}<h3 class="crece" style="margin:0">${esc(m.nombre)}</h3></div>
+  setTimeout(iaEstado, 0);
+  $('#adCuerpo').innerHTML = `<div class="card"><h3>🤖 Asistente (IA)</h3><p class="muted chico">Le responde preguntas al equipo y a la administración con los datos de la app (cada uno ve solo lo suyo). Usa Claude: creá una clave en platform.claude.com → API keys y pegala acá. Se paga por uso; poné un tope de gasto mensual en esa cuenta.</p>
+      <div id="iaEstado" class="muted chico">Revisando…</div>
+      <div class="fila"><input type="password" id="iaClave" class="crece" placeholder="sk-ant-…" autocomplete="off"><button class="btn sm" onclick="conBoton(this, async()=>{const r=await api('guardarIA',{clave:val('iaClave')},'admin');$('#iaClave').value='';toast(r.conectado?'Asistente conectado ✓':'Asistente desconectado');iaEstado()})">Guardar</button></div>
+      <p class="muted chico" style="margin-bottom:0">Para desconectarlo, guardá el campo vacío.</p></div>
+    ${A.marcas.map(m => `<div class="card"><div class="fila">${logoSede(m.id, 64, true)}<h3 class="crece" style="margin:0">${esc(m.nombre)}</h3></div>
       <label>Logo <small>(PNG o JPG; se ve en la app, en los mails y en el link de inscripción)</small></label><input type="file" accept="image/png,image/jpeg" onchange="subirLogo(this,'${m.id}')">
       <label>Mercado Pago ${m.mercadoPago ? '<span class="chip ok">Conectado ✓</span>' : '<span class="chip">Sin conectar</span>'}</label>
       <p class="muted chico" style="margin:0 0 6px">Pegá el <b>Access Token de producción</b> de la cuenta de Mercado Pago de esta sede (Mercado Pago → Tu negocio → Configuración → Credenciales). Los pagos se registran solos.</p>

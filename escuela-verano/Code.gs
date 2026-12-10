@@ -226,8 +226,8 @@ const ROLES = {
   admin:       { nombre: 'Dirección (dueño)', emoji: '👑', permisos: ['asistencia', 'asistenciaTodos', 'fotos', 'aprobarFotos', 'equipo', 'cronograma', 'grupos', 'salud', 'pileta', 'plata'], panel: 'dueno' }
 };
 // Qué puede hacer cada perfil del panel de administración (además del dueño, que puede todo)
-const SOLO_DUENO = ['pagarProfe', 'guardarAjustes', 'guardarMP', 'subirLogo', 'guardarCarpeta', 'fijarUbicacion', 'marcajeManual'];
-const CONTADOR_PUEDE = ['tablero'];
+const SOLO_DUENO = ['pagarProfe', 'guardarAjustes', 'guardarMP', 'subirLogo', 'guardarCarpeta', 'fijarUbicacion', 'marcajeManual', 'guardarIA'];
+const CONTADOR_PUEDE = ['tablero', 'asistenteAdmin'];
 const ROLES_PANEL = ['admin', 'administrativo', 'contador'];
 const TIPOS_AVISO = ['No va', 'Llega tarde', 'Se va temprano', 'Lo retira otra persona'];
 
@@ -299,6 +299,7 @@ const ACCIONES = {
   anularAviso:     ['familia', accAnularAviso_],
   // profes
   profeInicio:     ['profe', accProfeInicio_],
+  asistenteProfe:  ['profe', accAsistenteProfe_],
   marcar:          ['profe', accMarcar_],
   lista:           ['profe', accLista_],
   guardarAsistencia: ['profe', accGuardarAsistencia_],
@@ -323,6 +324,9 @@ const ACCIONES = {
   coordGrupo:      ['profe', staffCon_('grupos', (d, p, ss) => accAsignarGrupo_(d, ss))],
   // administración
   tablero:         ['admin', accTablero_],
+  asistenteAdmin:  ['admin', accAsistenteAdmin_],
+  estadoIA:        ['admin', () => ({ conectado: !!claveIA_(), modelo: modeloIA_() })],
+  guardarIA:       ['admin', accGuardarIA_],
   registrarPago:   ['admin', accRegistrarPago_],
   anularPago:      ['admin', accAnularPago_],
   cambiarEstado:   ['admin', accCambiarEstado_],
@@ -2772,4 +2776,118 @@ function accRevisarDocEquipo_(d, sesion) {
       (d.nota ? '<p>Motivo: ' + esc_(d.nota) + '</p>' : '') + boton_(urlApp_() + '?p=profes', 'Abrir la app del equipo', '#2F4A38') + '<p>Lo encontrás en Más → Mis documentos.</p>', CONFIG.sedes[p.sede] ? p.sede : ''); } catch (e) { Logger.log(e); }
   }
   return { ok: true };
+}
+
+
+// ======== ASISTENTE (IA) ========
+// Usa la API de Claude (Anthropic). La clave se guarda en las propiedades del script (Ajustes → Asistente).
+// El asistente solo ve lo mismo que ve la persona que pregunta y solo consulta/redacta: no cambia nada.
+const IA = { url: 'https://api.anthropic.com/v1/messages', version: '2026-10-21', modelo: 'claude-opus-5-5', maxPorDia: 60, maxCaracteresContexto: 400000 };
+
+function claveIA_() { return PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY') || ''; }
+function modeloIA_() { return PropertiesService.getScriptProperties().getProperty('IA_MODELO') || IA.modelo; }
+
+function accGuardarIA_(d) {
+  const props = PropertiesService.getScriptProperties();
+  const k = String(d.clave || '').trim();
+  if (!k) { props.deleteProperty('ANTHROPIC_API_KEY'); return { conectado: false }; }
+  if (!/^sk-ant-/.test(k)) throw new Error('La clave de Claude empieza con "sk-ant-". Copiala entera desde platform.claude.com → API keys.');
+  const r = UrlFetchApp.fetch(IA.url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'x-api-key': k, 'anthropic-version': IA.version },
+    payload: JSON.stringify({ model: modeloIA_(), max_tokens: 50, output_config: { effort: 'low' }, messages: [{ role: 'user', content: 'Decí "ok".' }] }) });
+  if (r.getResponseCode() !== 200) throw new Error('Claude no aceptó la clave: ' + errorIA_(r));
+  props.setProperty('ANTHROPIC_API_KEY', k);
+  return { conectado: true, modelo: modeloIA_() };
+}
+
+function errorIA_(r) {
+  const code = r.getResponseCode();
+  let msg = '';
+  try { msg = (JSON.parse(r.getContentText()).error || {}).message || ''; } catch (e) { msg = ''; }
+  if (code === 401) return 'la clave no es válida.';
+  if (code === 429) return 'demasiadas preguntas seguidas, esperá un minuto.';
+  if (code === 529 || code >= 500) return 'el servicio está saturado, probá en un rato.';
+  if (/credit|balance|billing/i.test(msg)) return 'la cuenta de Claude se quedó sin saldo (cargá crédito en platform.claude.com → Billing).';
+  return msg || ('error ' + code);
+}
+
+function cupoIA_(quien) {
+  const cache = CacheService.getScriptCache(), key = 'ia_' + hoy_() + '_' + quien;
+  const n = Number(cache.get(key) || 0);
+  if (n >= IA.maxPorDia) throw new Error('Llegaste al máximo de ' + IA.maxPorDia + ' preguntas por hoy. Mañana se renueva.');
+  cache.put(key, String(n + 1), 21600);
+}
+
+function preciosIA_() {
+  const pub = accPublico_();
+  return pub.sedes.map(s => ({ sede: s.nombre, id: s.id, direccion: s.direccion, whatsapp: s.whatsapp, inicio: s.inicio, fin: s.fin, precios: s.precios, pago: s.pago,
+    semanas: s.semanas.map(w => ({ id: w.id, dias: w.dias, tematica: w.tematica ? w.tematica.titulo : '' })) }))
+    .concat([{ recargoTransferenciaPct: pub.recargo, soloTransferencia: pub.soloTransf, salidaTemprana: pub.salidaTemprana, grupos: pub.grupos.map(g => ({ id: g.id, nombre: g.nombre, sede: g.sede, edades: [g.edadMin, g.edadMax] })) }]);
+}
+
+function sistemaIA_(quien, rolTxt, reglas) {
+  return 'Sos el asistente interno de la Escuela de Verano "' + CONFIG.marca + '" (Córdoba, Argentina). Hablás en español rioplatense (voseo), cálido, claro y corto: como un compañero de trabajo por WhatsApp.\n' +
+    'Hoy es ' + hoy_() + '. Le estás ayudando a ' + quien + ' (' + rolTxt + ').\n' +
+    'Reglas:\n' +
+    '- Contestá SOLO con los datos de abajo. Si algo no está en los datos, decilo ("eso no lo veo en la app") y no lo inventes. Nunca inventes precios, saldos ni nombres.\n' +
+    '- Las cuentas de plata hacelas con cuidado y mostrá el detalle (ej.: 2 semanas × $130.000 = $260.000). Montos en pesos con punto de miles ($150.000).\n' +
+    '- No podés cambiar nada en la app (pagos, descuentos, inscripciones): si te lo piden, explicá en qué pantalla y qué botón tocar.\n' +
+    '- Cuando te pidan un mensaje para familias, escribilo listo para copiar y pegar en WhatsApp, en primera persona, sin firmar con tu nombre.\n' +
+    '- Datos de salud de los chicos: usalos solo para cuidarlos; no los pongas en mensajes para otras familias.\n' +
+    '- Respuestas cortas. Usá listas solo si ayudan.\n' + (reglas || '');
+}
+
+function preguntarIA_(sistema, contexto, historial) {
+  const clave = claveIA_();
+  if (!clave) throw new Error('El asistente todavía no está conectado. La dirección lo activa en Administración → Ajustes → Asistente.');
+  let ctx = JSON.stringify(contexto);
+  if (ctx.length > IA.maxCaracteresContexto) ctx = ctx.slice(0, IA.maxCaracteresContexto) + '…(datos recortados: hay más de lo que entra)';
+  const msgs = (historial || []).slice(-12).filter(m => m && (m.role === 'user' || m.role === 'assistant') && String(m.content || '').trim())
+    .map(m => ({ role: m.role, content: String(m.content).slice(0, 4000) }));
+  if (!msgs.length || msgs[msgs.length - 1].role !== 'user') throw new Error('Escribí tu pregunta.');
+  while (msgs.length && msgs[0].role !== 'user') msgs.shift();
+  const body = {
+    model: modeloIA_(), max_tokens: 4000, output_config: { effort: 'low' }, fallbacks: 'default',
+    system: [{ type: 'text', text: sistema }, { type: 'text', text: 'DATOS DE LA APP (JSON):\n' + ctx, cache_control: { type: 'ephemeral' } }],
+    messages: msgs
+  };
+  const r = UrlFetchApp.fetch(IA.url, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { 'x-api-key': clave, 'anthropic-version': IA.version, 'anthropic-beta': 'server-side-fallback-2026-07-01' }, payload: JSON.stringify(body) });
+  if (r.getResponseCode() !== 200) throw new Error('El asistente no pudo contestar: ' + errorIA_(r));
+  const j = JSON.parse(r.getContentText());
+  if (j.stop_reason === 'refusal') return { texto: 'Eso no lo puedo responder. Probá preguntarlo de otra forma.' };
+  const texto = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n').trim();
+  return { texto: texto || 'No me salió una respuesta, probá de nuevo.' };
+}
+
+function accAsistenteAdmin_(d, sesion) {
+  const n = sesion.n || 'dueno';
+  cupoIA_(sesion.e || ('pin-' + sesion.s));
+  const t = accTablero_({ sede: d.sede || sesion.s }, sesion);
+  const ctx = { hoy: t.hoy, sede: t.sede, kpis: t.kpis, quincenaEquipo: t.mes,
+    inscripciones: t.inscripciones.map(i => ({ id: i.id, chico: i.chico, grupo: i.grupo, sede: i.sede, adulto: i.adulto, whatsapp: i.whatsapp, modalidad: i.modalidad, turno: i.turno, extras: i.extras,
+      desde: i.desde, hasta: i.hasta, cantDias: (i.dias || []).length, total: i.total, descuento: i.descuento, pagado: i.pagado, saldo: i.saldo, estado: i.estado, notas: i.notas })),
+    pagos: t.pagos.slice(0, 150), chicos: (t.chicos || []).map(c => ({ id: c.id, nombre: c.nombre, nacimiento: c.nacimiento, alergias: c.alergias, medicacion: c.medicacion, condiciones: c.condiciones, sabeNadar: c.sabeNadar, apto: c.apto })),
+    equipo: t.profes.filter(p => p.activo).map(p => Object.assign({ nombre: p.nombre, rol: p.rol, sede: p.sede, grupos: p.grupos, adentro: p.adentro }, p.liq ? { formaPago: p.formaPago, valor: p.valor, quincena: { devengado: p.liq.devengado, pagado: p.liq.pagado, saldo: p.liq.saldo, horas: p.liq.horas, dias: p.liq.dias } } : {})),
+    sinApto: t.sinApto, vencenSinRenovar: (t.vencen || []).map(i => i.chico + ' (' + i.hasta + ')'), eventos: t.eventos, preciosYSedes: preciosIA_() };
+  const quien = n === 'dueno' ? 'la dirección' : n === 'administrativo' ? 'la administración' : 'el contador/a';
+  const reglas = n === 'administrativo' ? '- Esta persona NO puede ver sueldos ni pagos del equipo ni los totales de facturación; si pregunta, decile que eso lo ve la dirección. Descuentos: puede aplicar hasta el ' + (CONFIG.topeDescuentoAdministrativoPct || 0) + '% de la cuota; más que eso lo aprueba la dirección.\n'
+    : n === 'contador' ? '- Esta persona es el contador: solo números. No tiene datos de los chicos.\n' : '';
+  return preguntarIA_(sistemaIA_(quien, ROLES[{ dueno: 'admin', administrativo: 'administrativo', contador: 'contador' }[n]].nombre, reglas), ctx, d.historial);
+}
+
+function accAsistenteProfe_(d, sesion) {
+  const p = profeDe_(sesion);
+  cupoIA_(p.id);
+  const ini = accProfeInicio_({}, sesion);
+  const ctx = { hoy: ini.hoy, yo: { nombre: ini.profe.nombre, rol: ini.profe.rolNombre, sedes: ini.profe.sedes, grupos: ini.profe.grupos }, turnosHoy: ini.turnosHoy, cronograma: ini.cronograma, chicosHoy: [] };
+  ini.profe.sedes.forEach(sede => {
+    let l = null;
+    try { l = puede_(p, 'salud') ? accFichas_({ sede }, sesion) : accLista_({ sede }, sesion); } catch (e) { l = null; }
+    if (l) ctx.chicosHoy.push({ sede, fecha: l.fecha, chicos: (l.chicos || []).map(c => ({ nombre: c.nombre, grupo: c.grupo, edad: c.edad, turno: c.turno, alergias: c.alergias, medicacion: c.medicacion,
+      condiciones: c.condiciones, sabeNadar: c.sabeNadar, autorizaFotos: c.autorizaFotos, estado: c.estado, avisos: c.avisos })) });
+  });
+  ctx.grupos = accPublico_().grupos.filter(g => ini.profe.sedes.indexOf(g.sede) >= 0 || !g.sede).map(g => ({ id: g.id, nombre: g.nombre, sede: g.sede }));
+  const reglas = '- Es del equipo de profes: ayudalo con actividades, juegos, cronograma, cuidado de los chicos de sus grupos y mensajes. Para juegos pensá en edades, calor, pileta y seguridad.\n- No sabe ni tiene que saber de plata ni de sueldos de otros.\n';
+  return preguntarIA_(sistemaIA_(p.nombre, ROLES[rolDe_(p)].nombre, reglas), ctx, d.historial);
 }
