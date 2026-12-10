@@ -1984,6 +1984,7 @@ function waNorm(tel) {
   if (n.length === 12) [2, 3, 4].some(a => { if (n.substr(a, 2) === '15') { n = n.slice(0, a) + n.slice(a + 2); return true; } return false; });
   return n.length === 10 ? '549' + n : String(tel || '').replace(/\D/g, '');
 }
+const waUrl = (tel, txt) => 'https:' + '/' + '/wa.me/' + waNorm(tel) + '?text=' + encodeURIComponent(txt || '');
 function armarWA() {
   const msg = document.getElementById('waM').value, a = val('waD'), g = val('waG'), fams = {};
   A.inscripciones.filter(i => i.estado !== 'Cancelada' && i.modalidad !== 'Cargo' && (g === 'todos' || i.grupo === g) && (a !== 'activas' || i.hasta >= A.hoy) && (a !== 'deudores' || i.saldo > 0)).forEach(i => {
@@ -1997,7 +1998,7 @@ function armarWA() {
   $('#waLista').innerHTML = `<p class="chico"><b id="waCuenta">${hechos.filter(h => L.some(f => f.id === h)).length}</b> de ${L.length} familias enviadas.</p>` + L.map(f => {
     const txt = msg.split('{nombre}').join(String(f.adulto || '').split(' ')[0]).split('{chicos}').join(y(f.chicos));
     return `<div class="lista-item" style="${hechos.includes(f.id) ? 'opacity:.5' : ''}"><div class="crece"><b>${esc(f.adulto || 'Sin nombre')}</b><div class="muted chico">${esc(f.chicos.join(', '))}${f.tel ? '' : ' · <b style="color:var(--mal)">sin WhatsApp</b>'}</div></div>
-      ${f.tel ? `<a class="btn xs wa" target="_blank" rel="noopener" href="https://wa.me/${waNorm(f.tel)}?text=${encodeURIComponent(txt)}" onclick="waHecho(this,'${f.id}')">${hechos.includes(f.id) ? '✓ Enviado' : 'Enviar'}</a>` : ''}</div>`;
+      ${f.tel ? `<a class="btn xs wa" target="_blank" rel="noopener" href="${waUrl(f.tel, txt)}" onclick="waHecho(this,'${f.id}')">${hechos.includes(f.id) ? '✓ Enviado' : 'Enviar'}</a>` : ''}</div>`;
   }).join('') + (L.length ? '<p class="muted chico">Las ya enviadas quedan grises en este celu. Si cambiás el mensaje, la lista arranca de cero.</p>' : '<p class="muted">No hay familias con ese filtro.</p>');
 }
 let WA_CLAVE = '';
@@ -2027,11 +2028,11 @@ function aAjustes() {
       <p class="muted chico" style="margin:0 0 6px">Cada sede tiene su carpeta: <b>Material del equipo</b> (todo lo que suben) y <b>Para las familias</b> (lo aprobado, una carpeta por día con link para compartir). A las 19 h le llega a cada familia el link con las fotos del día.</p>
       <a class="btn sm claro" target="_blank" rel="noopener" href="${esc(m.carpeta)}">Abrir el Drive de ${esc(m.nombre)}</a>
       <p class="muted chico" style="margin:10px 0 6px">${m.carpetaPropia ? 'Usa una carpeta propia de la sede.' : '¿La sede tiene su propio Drive? Creá una carpeta, compartila como Editor con la cuenta de la planilla y pegá el link:'}</p>
-      <div class="fila"><input type="text" id="cf${m.id}" class="crece" placeholder="https://drive.google.com/drive/folders/…" style="flex:1 1 200px">
+      <div class="fila"><input type="text" id="cf${m.id}" class="crece" placeholder="https:&#47;&#47;drive.google.com/drive/folders/…" style="flex:1 1 200px">
       <button class="btn sm" onclick="conBoton(this, async()=>{await api('guardarCarpeta',{sede:'${m.id}',link:val('cf${m.id}')},'admin');toast('Carpeta guardada ✓');adminCargar('ajustes')})">Usar esta carpeta</button></div></div>`).join('')}
     ${A.ubicaciones.map(u => `<div class="card"><h3>📍 Ubicación de ${esc(u.nombre)}</h3>
       <p class="muted chico">Los profes solo pueden marcar a menos de ${u.radio} m de este punto. Parate en el centro de la sede y tocá “Usar mi ubicación”.</p>
-      <p>${u.lat ? `<b>${u.lat.toFixed(6)}, ${u.lng.toFixed(6)}</b> · <a target="_blank" href="https://maps.google.com/?q=${u.lat},${u.lng}">ver en el mapa</a>` : '<span class="chip mal">Sin cargar</span>'}</p>
+      <p>${u.lat ? `<b>${u.lat.toFixed(6)}, ${u.lng.toFixed(6)}</b> · <a target="_blank" href="https:&#47;&#47;maps.google.com/?q=${u.lat},${u.lng}">ver en el mapa</a>` : '<span class="chip mal">Sin cargar</span>'}</p>
       <div class="fila"><div><label>Radio (m)</label><input type="number" id="rad${u.id}" value="${u.radio}" style="width:110px"></div>
       <button class="btn" style="margin-top:28px" onclick="usarUbic(this,'${u.id}')">Usar mi ubicación</button>
       ${u.lat ? `<button class="btn claro" style="margin-top:28px" onclick="conBoton(this, async()=>{await api('fijarUbicacion',{sede:'${u.id}',lat:${u.lat},lng:${u.lng},radio:val('rad${u.id}')},'admin');toast('Radio guardado ✓');adminCargar('ajustes')})">Guardar radio</button>` : ''}</div></div>`).join('')}
