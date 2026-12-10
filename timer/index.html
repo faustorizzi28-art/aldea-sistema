@@ -7,6 +7,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mi Timer">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
 <title>Mi Timer de intervalos</title>
 <meta name="claude:search" content="Timer de intervalos para entrenar, sin publicidad. Elegís trabajo, descanso, rondas y series, y suena un pitido y una voz en cada cambio. Diseño rojo y blanco: la pantalla se pone roja al trabajar y blanca al descansar, con un número gigante y un anillo que se vacía, como un reloj de gimnasio o un timer Tabata o HIIT.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -292,6 +295,7 @@ $('#stop').onclick=close;
 $('#sndq').onclick=()=>{opt.sound=!opt.sound;opt.mine=opt.sound;opt.voice=false;store.set('opt',opt);drawOpts();$('#sndq').style.opacity=opt.sound?1:.4;unlock()};
 document.addEventListener('keydown',e=>{if(!$('#run').classList.contains('show'))return;if(e.code==='Space'){e.preventDefault();$('#pp').click()}if(e.key==='Escape')close();if(e.key==='ArrowRight')$('#skip').click();if(e.key==='ArrowLeft')$('#prev').click()});
 
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 try{ac=new (window.AudioContext||window.webkitAudioContext)();loadVoz()}catch(e){}
 drawRows();drawPresets();drawOpts();$('#sndq').style.opacity=opt.sound?1:.4;
 }
