@@ -540,7 +540,7 @@ function plTogg(k, v) {
   if (k === 'semanas') { const w = sede(PL.sede).semanas.find(x => x.id === v); if (w) PL.plan.dias = PL.plan.dias.filter(d => !w.dias.includes(d)); }
   const a = PL.plan[k]; const i = a.indexOf(v); i >= 0 ? a.splice(i, 1) : a.push(v); PL.alCambiar(); }
 function plTodas() { PL.plan.semanas = sede(PL.sede).semanas.filter(w => w.dias[0] >= PUB.hoy).map(w => w.id); PL.alCambiar(); }
-function plCotizar() { return cotizar(sede(PL.sede), PL.plan, Math.max(1, PL.cant), { hoy: PUB.hoy, renovacion: PL.renov, hermanosPrevios: PL.prev || 0 }); }
+function plCotizar() { return cotizar(sede(PL.sede), PL.plan, Math.max(1, PL.cant), { hoy: PUB.hoy, renovacion: PL.renov, hermanosPrevios: PL.prev || 0, sinMatricula: PL.sinMat }); }
 function htmlPresu(q, texto, accion) {
   const cant = Math.max(1, PL.cant);
   return `<div class="presu"><div class="crece"><small>${q.cantDias ? esc(q.detalleBase) + ' · ' + cant + (cant > 1 ? ' chicos' : ' chico') : 'Elegí cuándo viene'}</small>
@@ -1061,7 +1061,9 @@ function pintarRenovar() {
   const hoy = C.hoy;
   const renov = C.inscripciones.some(i => R.chicoIds.includes(i.chicoId) && i.estado !== 'Cancelada' && i.hasta >= sumarDias(hoy, -7));
   const prev = new Set(C.inscripciones.filter(i => !R.chicoIds.includes(i.chicoId) && i.estado !== 'Cancelada' && i.modalidad !== 'Evento' && i.modalidad !== 'Cargo').map(i => i.chicoId)).size;
-  PL = { sede: R.sede, plan: R.plan, cant: R.chicoIds.length, renov, prev, alCambiar: pintarRenovar };
+  // La inscripción se paga una vez por temporada: el servidor no la vuelve a cobrar a un chico ya inscripto, el presupuesto tampoco
+  const sinMat = R.chicoIds.map(id => C.inscripciones.some(i => i.chicoId === id && i.estado !== 'Cancelada' && i.modalidad !== 'Evento'));
+  PL = { sede: R.sede, plan: R.plan, cant: R.chicoIds.length, renov, prev, sinMat, alCambiar: pintarRenovar };
   const q = plCotizar();
   pintar(`<header class="top"><button onclick="vCuenta('inicio')">←</button><div class="marca">Sumar días</div></header>
   <div class="wrap">
