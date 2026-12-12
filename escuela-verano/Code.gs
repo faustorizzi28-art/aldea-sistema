@@ -2705,7 +2705,7 @@ function docsDe_(p, filas) {
   const mias = (filas || filas_('DocsEquipo')).filter(x => x.profeId === p.id && x.estado !== 'Borrado');
   const tipos = tiposDocs_(p).map(t => {
     const arch = mias.filter(x => x.tipo === t.id).sort((a, b) => new Date(a.fecha) - new Date(b.fecha))
-      .map(x => ({ id: x.id, url: x.archivo, fecha: Utilities.formatDate(new Date(x.fecha), TZ, 'dd/MM'), estado: x.estado, nota: x.nota || '', dato: x.dato || '' }));
+      .map(x => ({ id: x.id, url: x.archivo, fecha: Utilities.formatDate(new Date(x.fecha), TZ, 'dd/MM'), estado: x.estado, nota: x.nota || '', dato: datoTxt_(x.dato) }));
     const ult = arch[arch.length - 1];
     const estado = !arch.length ? 'Falta' : arch.some(a => a.estado === 'Para revisar') ? 'Para revisar' : ult.estado;
     const conDato = arch.filter(a => a.dato && a.estado !== 'Rechazado');
@@ -2714,6 +2714,8 @@ function docsDe_(p, filas) {
   });
   return { tipos, faltan: tipos.filter(t => !t.opcional && (t.estado === 'Falta' || t.estado === 'Rechazado')).length };
 }
+/** La planilla convierte "11/12/2026" en fecha: se devuelve como texto (google.script.run no puede mandar fechas y la respuesta llega vacía). */
+function datoTxt_(v) { return v instanceof Date ? Utilities.formatDate(v, TZ, 'dd/MM/yyyy') : (v == null ? '' : String(v)); }
 function resumenDocs_(p, filas) {
   const d = docsDe_(p, filas), req = d.tipos.filter(t => !t.opcional);
   return { total: req.length, aprobados: req.filter(t => t.estado === 'Aprobado').length, revisar: d.tipos.filter(t => t.estado === 'Para revisar').length, faltan: d.faltan };
