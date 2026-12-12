@@ -6,7 +6,7 @@ import { FPS } from "./marca";
 // ALERTA: aviso urgente (reunión de familias). Sirena y luces rojas, fecha que
 // golpea, lista de temas a ritmo de alarma y placa final con lugar y hora.
 // ---------------------------------------------------------------------------
-export type GuionAlerta = { alerta: string; dia: string; fecha: string; hora: string; titulo: string; sub: string; temas: string[]; lugar: string; cierre: string; clips: string[] };
+export type GuionAlerta = { alerta: string; dia: string; fecha: string; hora: string; titulo: string; sub: string; temas: string[]; lugar: string; cierre: string; clips: string[]; final?: string; diaCorto?: string; cinta?: string };
 
 const T = { alerta: 2.7, fecha: 2.9, titulo: 3.0, temas: 2.8, final: 3.0 };
 export const duracionAlerta = () => Math.round((T.alerta + T.fecha + T.titulo + T.temas + T.final) * FPS);
@@ -74,8 +74,8 @@ const Alarma: React.FC<{ g: GuionAlerta }> = ({ g }) => {
     <AbsoluteFill style={{ background: "#2A0608" }}>
       <AbsoluteFill style={{ opacity: 0.45 }}><Tomas clips={g.clips} cada={9} /></AbsoluteFill>
       <Baliza />
-      <Cinta y={180} rot={-6} texto="ATENCIÓN" />
-      <Cinta y={1600} rot={5} texto="ATENCIÓN" />
+      <Cinta y={180} rot={-6} texto={g.cinta || "ATENCIÓN"} />
+      <Cinta y={1600} rot={5} texto={g.cinta || "ATENCIÓN"} />
       <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", transform: `translate(${temblor}px, ${-temblor * 0.6}px)` }}>
         <div style={{ textAlign: "center", transform: `scale(${interpolate(s, [0, 1], [3, 1]) * pulso})`, opacity: s }}>
           <div style={{ fontSize: 230, lineHeight: 1 }}>⚠️</div>
@@ -164,8 +164,8 @@ const Final: React.FC<{ g: GuionAlerta }> = ({ g }) => {
             <div style={{ ...L, fontSize: 64, color: A.amarillo, lineHeight: 0.95 }}>ALDEA</div>
             <div style={{ ...L, fontSize: 30, color: "white", letterSpacing: 4 }}>DE VALLE</div>
           </div>
-          <div style={{ ...L, fontSize: 112, lineHeight: 0.9, color: "white", ...borde(11) }}>REUNIÓN<br />DE FAMILIAS</div>
-          <div style={{ display: "inline-block", marginTop: 26, background: A.marino, color: A.amarillo, ...L, fontSize: 84, padding: "10px 40px", borderRadius: 20 }}>VIE {g.fecha} · {g.hora}</div>
+          <div style={{ ...L, fontSize: 112, lineHeight: 0.9, color: "white", ...borde(11) }}>{(g.final || "REUNIÓN|DE FAMILIAS").split("|").map((x, i) => <React.Fragment key={i}>{i ? <br /> : null}{x}</React.Fragment>)}</div>
+          <div style={{ display: "inline-block", marginTop: 26, background: A.marino, color: A.amarillo, ...L, fontSize: 84, padding: "10px 40px", borderRadius: 20 }}>{g.diaCorto || "VIE"} {g.fecha} · {g.hora}</div>
         </div>
       </AbsoluteFill>
       <AbsoluteFill style={{ justifyContent: "flex-end", alignItems: "center", paddingBottom: 220 }}>
