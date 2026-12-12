@@ -12,7 +12,7 @@ Funciona igual que GLORIN: Google Sheets + Calendar + Gmail + WhatsApp, gratis, 
    asado entre semana, 15 años, casamiento, empresarial o jornada escolar.
 2. Dice cuántos son y ve qué sectores le entran.
 3. Elige día (punto verde = hay lugar), sector, duración y hora de inicio. Solo ve lo que está libre.
-4. Arma el evento: cómo quiere la bebida (pack barra, barra libre o solo espacio), pileta en verano, extras y código de descuento.
+4. Arma el evento: cómo quiere la bebida (pack barra o solo espacio; la barra libre ya no se ofrece), pileta en verano, extras y código de descuento.
 5. Deja sus datos y ve el resumen con todo desglosado.
 6. **Reserva**: le aparece el alias con botón **Copiar**, el botón para **mandar el comprobante por WhatsApp**,
    el PDF del presupuesto y, si pidió animación, el botón a **GLORIN** con la fecha ya cargada.
@@ -46,7 +46,6 @@ Si cierra la página, al volver sigue donde estaba.
 | Chico extra | $9.000 |
 | Alquiler del espacio (mismo precio en cualquier sector, según la cantidad de personas) | hasta 30: $380.000 · 31-50: $480.000 · 51-80: $650.000 · 81-100: $800.000 · 101-150: $1.000.000 |
 | **Pack barra** (recomendado para adultos) | espacio $200.000 + crédito de barra de $10.000 por persona (mínimo $300.000). Barman incluido |
-| Barra libre | espacio $200.000 + $12.000 por persona. Barman incluido |
 | Asado de lunes a jueves | espacio sin cargo, se consume en la cantina |
 | Descuento de lunes a jueves | 15% del espacio (cumples y celebraciones) |
 | Hora extra | $45.000 (se cobra de a media hora) |

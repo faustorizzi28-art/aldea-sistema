@@ -114,28 +114,28 @@ const CONFIG = {
       unidad: 'chicos', decorar: 'Podés entrar a decorar 1 hora antes.' },
     { id: 'adultos', nombre: 'Cumple de adultos', emoji: '🥂', modo: 'reserva', tarifa: 'social',
       duracion: 240, duraciones: [180, 240, 300, 360], sectores: ['quincho', 'patio', 'salon', 'deck'], pileta: true,
-      modalidades: ['barra', 'barralibre', 'alquiler'], decorar: 'Podés entrar a decorar 1 hora antes.' },
+      modalidades: ['barra', 'alquiler'], decorar: 'Podés entrar a decorar 1 hora antes.' },
     { id: 'bautismo', nombre: 'Bautismo / comunión', emoji: '🕊️', modo: 'reserva', tarifa: 'social',
       duracion: 240, duraciones: [180, 240, 300], sectores: ['quincho', 'patio', 'salon', 'deck'], pileta: true,
-      modalidades: ['barra', 'barralibre', 'alquiler'], decorar: 'Podés entrar a decorar 1 hora antes.' },
+      modalidades: ['barra', 'alquiler'], decorar: 'Podés entrar a decorar 1 hora antes.' },
     { id: 'babyshower', nombre: 'Baby shower', emoji: '🍼', modo: 'reserva', tarifa: 'social',
       duracion: 180, duraciones: [180, 240, 300], sectores: ['quincho', 'patio', 'salon', 'deck'], pileta: false,
-      modalidades: ['barra', 'barralibre', 'alquiler'], decorar: 'Podés entrar a decorar 1 hora antes.' },
+      modalidades: ['barra', 'alquiler'], decorar: 'Podés entrar a decorar 1 hora antes.' },
     { id: 'recibida', nombre: 'Recibida / egresados', emoji: '🎓', modo: 'reserva', tarifa: 'social',
       duracion: 240, duraciones: [180, 240, 300, 360], sectores: ['quincho', 'patio', 'salon', 'deck'], pileta: true,
-      modalidades: ['barra', 'barralibre', 'alquiler'], decorar: 'Podés entrar a decorar 1 hora antes.' },
+      modalidades: ['barra', 'alquiler'], decorar: 'Podés entrar a decorar 1 hora antes.' },
     { id: 'asado', nombre: 'Asado entre semana', emoji: '🔥', modo: 'reserva', tarifa: 'asado',
       duracion: 240, duraciones: [180, 240, 300], sectores: ['quincho', 'patio', 'deck'], pileta: false,
       dias: [1, 2, 3, 4], decorar: '' },
     { id: 'quince', nombre: '15 años', emoji: '👑', modo: 'india', tarifa: 'formal',
       duracion: 300, duraciones: [300, 360, 420], sectores: ['salon', 'patio', 'predio'], pileta: false,
-      modalidades: ['alquiler', 'barralibre'], decorar: 'Podés dejar las cosas el día anterior y decorar con tiempo.' },
+      modalidades: ['alquiler'], decorar: 'Podés dejar las cosas el día anterior y decorar con tiempo.' },
     { id: 'boda', nombre: 'Casamiento', emoji: '💍', modo: 'india', tarifa: 'formal',
       duracion: 300, duraciones: [300, 360, 420], sectores: ['salon', 'patio', 'predio'], pileta: false,
-      modalidades: ['alquiler', 'barralibre'], decorar: 'Podés dejar las cosas el día anterior y decorar con tiempo.' },
+      modalidades: ['alquiler'], decorar: 'Podés dejar las cosas el día anterior y decorar con tiempo.' },
     { id: 'empresa', nombre: 'Evento empresarial', emoji: '💼', modo: 'cita', tarifa: 'social',
       duracion: 240, duraciones: [180, 240, 300, 360, 480], sectores: ['quincho', 'patio', 'salon', 'deck', 'predio'], pileta: true,
-      modalidades: ['barralibre', 'alquiler'], decorar: '' },
+      modalidades: ['alquiler'], decorar: '' },
     { id: 'escuela', nombre: 'Jornada escolar / convivencia', emoji: '🏫', modo: 'cita', tarifa: 'escuela',
       duracion: 540, duraciones: [540], sectores: ['predio'], pileta: true, unidad: 'alumnos',
       dias: [1, 3, 5], horaFija: '08:00',  // lunes, miércoles y viernes de 8 a 17
@@ -144,7 +144,6 @@ const CONFIG = {
   modalidades: {
     barra: { nombre: 'Espacio + crédito de barra', destacado: true,
              detalle: 'Pagás un espacio reducido y el resto queda como crédito para tragos y bebidas en la barra de Aldea. Es solo para bebidas (no comida ni kiosco), se usa durante el evento y lo que sobra no se devuelve. Barman incluido.' },
-    barralibre: { nombre: 'Espacio + barra libre', detalle: 'Barra libre de tragos y bebidas por persona durante el evento. Barman incluido.' },
     alquiler: { nombre: 'Solo el espacio', detalle: 'Alquilás el espacio y las bebidas se compran en la cantina durante el evento.' },
     almuerzo: { nombre: 'Jornada con almuerzo', detalle: 'Uso del predio + almuerzo (2 hamburguesas y gaseosa) por alumno.' },
     completa: { nombre: 'Jornada completa', detalle: 'Uso del predio + almuerzo + merienda por alumno.' }
@@ -154,7 +153,7 @@ const CONFIG = {
       tipos: ['adultos', 'bautismo', 'recibida', 'quince', 'boda', 'empresa'] },
     { id: 'limpieza', nombre: 'Limpieza durante el evento', precio: 'limpiezaDurante', max: 1, detalle: 'Además de la limpieza de antes y después',
       tipos: ['infantil', 'adultos', 'bautismo', 'babyshower', 'recibida', 'empresa'] },
-    { id: 'barman', nombre: 'Barman', precio: 'barman', max: 2, detalle: 'Por barman, hasta 4 horas', incluidoEn: ['barra', 'barralibre'],
+    { id: 'barman', nombre: 'Barman', precio: 'barman', max: 2, detalle: 'Por barman, hasta 4 horas', incluidoEn: ['barra'],
       tipos: ['adultos', 'bautismo', 'babyshower', 'recibida', 'quince', 'boda', 'empresa'] },
     { id: 'parrillero', nombre: 'Parrillero (opcional)', precio: 'parrillero', max: 2, detalle: 'Las parrillas las podés usar vos libremente. Si preferís, te asamos nosotros',
       tipos: ['infantil', 'adultos', 'bautismo', 'babyshower', 'recibida', 'asado', 'empresa'] },
@@ -210,7 +209,6 @@ const CONFIG = {
       'El crédito de barra se consume solo dentro del horario del evento.',
       'El crédito que no se consume NO se devuelve, no se canjea por dinero ni se pasa a otra fecha.',
       'Si el crédito se termina, se puede seguir consumiendo abonando en el momento.',
-      'La barra libre rige durante el horario contratado.',
       'No se vende ni se sirve alcohol a menores de 18 años. Promovemos el consumo responsable.'
     ] },
     { titulo: 'Qué incluye el espacio', items: [
@@ -257,10 +255,9 @@ const PRECIOS_BASE = [
   ['tramo100', 800000, 'Alquiler del espacio de 81 a 100 personas', true],
   ['tramo150', 1000000, 'Alquiler del espacio de 101 a 150 personas', true],
   ['personaExtra', 8000, 'Cada persona por encima de 150', true],
-  ['barraAlquiler', 200000, 'Pack barra / barra libre: lo que se cobra por el espacio', true],
+  ['barraAlquiler', 200000, 'Pack barra: lo que se cobra por el espacio', true],
   ['barraCreditoPorPersona', 10000, 'Pack barra: crédito de barra por persona', true],
   ['barraCreditoMinimo', 300000, 'Pack barra: crédito mínimo', true],
-  ['barraLibrePorPersona', 12000, 'Barra libre por persona (4 h aprox.)', true],
   ['recargoExclusivo', 500000, 'Recargo por usar el predio completo en exclusiva', true],
   ['descuentoLunJue', 15, 'Descuento % en el espacio de lunes a jueves (cumples y celebraciones)', false],
   ['pileta', 120000, 'Pileta + guardavidas (temporada de verano)', true],
@@ -754,7 +751,7 @@ function cotizar(d, P, C, cod) {
     else { espacio = P.barraAlquiler; txtEsp = 'Espacio · ' + hs(T.duracion); }
     incluye.push('Encargado durante el evento', 'Limpieza antes y después', 'Vajilla');
     if (d.sector === 'quincho' || d.sector === 'patio' || d.sector === 'predio') incluye.push('Uso libre de las parrillas');
-    if (mod === 'barra' || mod === 'barralibre') incluye.push('Barman');
+    if (mod === 'barra') incluye.push('Barman');
   } else if (T.tarifa === 'asado') {
     txtEsp = 'Espacio sin cargo de lunes a jueves · consumo en la cantina';
     incluye.push('Uso libre de las parrillas', 'Consumo en la cantina de Aldea');
@@ -784,7 +781,6 @@ function cotizar(d, P, C, cod) {
     var cred = Math.max(P.barraCreditoMinimo, n * P.barraCreditoPorPersona);
     add('Crédito de barra (solo bebidas)', cred, 'Se consume durante el evento · lo que sobra no se devuelve');
   }
-  if (mod === 'barralibre') add('Barra libre · ' + n + ' personas', n * P.barraLibrePorPersona, plata(P.barraLibrePorPersona) + ' por persona');
   if (T.tarifa === 'escuela') {
     var alumnos = Math.max(n, P.escuelaMinimo);
     var pp = mod === 'completa' ? P.escuelaCompleta : P.escuelaAlmuerzo;

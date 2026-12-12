@@ -69,7 +69,7 @@ Lo escribe `enviarReserva` en `Code.gs` y lo actualiza el cambio de Estado en la
 - **Modalidades** (`CONFIG.modalidades` y `cotizar()` en `Code.gs`):
   - `alquiler`: solo espacio, la bebida se compra en la cantina.
   - `barra`, el **Pack barra**: espacio $200.000 + **crédito de barra** de $10.000 por persona (mínimo $300.000), con barman.
-  - `barralibre`: espacio $200.000 + $12.000 por persona.
+  - La barra libre se sacó (no era rentable): ya no se ofrece en la web.
 - **Reglas del crédito o voucher**: solo bebidas (no comida ni kiosco), se consume durante el horario del evento
   y lo que sobra no se devuelve.
 - **Aldea India**: cuando ellas venden, el alquiler sube 15% y ese 15% es de ellas. Todavía no está definido si aplica también a la bebida.
