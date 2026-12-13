@@ -1291,6 +1291,7 @@ function tipoCorr(t){
   $('co-sal-box').classList.toggle('oculto', t==='ENTRADA');
 }
 function abrirCorreccion(tipo, ent, sal){
+  window._olvidoRef = null; $('co-sal').min = ''; 
   tipoCorr(tipo || 'SALIDA');
   $('co-ent').value = ent || ''; $('co-sal').value = sal || ''; $('co-mot').value = '';
   $('co-ent').max = $('co-sal').max = localInput(new Date());
@@ -1299,20 +1300,38 @@ function abrirCorreccion(tipo, ent, sal){
 }
 function corregirOlvido(i){
   const o = window._olvidos[i];
-  if(o.falta==='SALIDA') abrirCorreccion('SALIDA', o.entrada, o.entrada);
-  else abrirCorreccion('ENTRADA', o.salida, o.salida);
-  msg('co-msg', o.falta==='SALIDA' ? 'Cambiá la hora (y el día, si te fuiste después de medianoche) a la que te fuiste.' : 'Cambiá la hora a la que entraste.', 'info');
+  const lindo = fmtDT;
+  if(o.falta==='SALIDA'){
+    abrirCorreccion('SALIDA', '', '');
+    window._olvidoRef = o;
+    $('co-sal').min = o.entrada;
+    msg('co-msg', `Entraste el ${lindo(o.entrada)}. Poné el DÍA y la HORA en que te fuiste (si fue después de medianoche, es el día siguiente).`, 'info');
+  } else {
+    abrirCorreccion('ENTRADA', '', '');
+    window._olvidoRef = o;
+    $('co-ent').max = o.salida;
+    msg('co-msg', `Saliste el ${lindo(o.salida)}. Poné el DÍA y la HORA en que entraste.`, 'info');
+  }
 }
+let enviandoCorr = false;
 async function enviarCorreccion(){
+  if(enviandoCorr) return;
   const datos = { tipo: tipoCorrSel, entrada: $('co-ent').value, salida: $('co-sal').value, motivo: $('co-mot').value, mes: mesHoy() };
   if(tipoCorrSel==='SALIDA') datos.entrada = '';
   if(tipoCorrSel==='ENTRADA') datos.salida = '';
+  const o = window._olvidoRef;
+  if(o && tipoCorrSel==='SALIDA' && o.entrada && datos.salida && datos.salida <= o.entrada)
+    return msg('co-msg', 'La salida tiene que ser DESPUÉS de tu entrada. Si te fuiste después de medianoche, poné el día siguiente.', 'err');
+  if(o && tipoCorrSel==='ENTRADA' && o.salida && datos.entrada && datos.entrada >= o.salida)
+    return msg('co-msg', 'La entrada tiene que ser ANTES de tu salida.', 'err');
+  enviandoCorr = true;
   msg('co-msg','Enviando…','info');
   try{
     const j = await api('pedirCorreccion', Object.assign({}, sesionEmp, datos));
     cerrarModal('m-correccion'); mostrarEmpleado(j, sesionEmp);
     msg('marcar-msg','✅ Corrección enviada. Cuando el administrador la apruebe se suma a tus horas.','ok');
   }catch(e){ msg('co-msg', e.message, 'err'); }
+  finally{ enviandoCorr = false; }
 }
 
 /* ───── Tareas diarias (empleado) ───── */

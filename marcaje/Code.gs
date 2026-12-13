@@ -824,6 +824,28 @@ function accPedirCorreccion_(d) {
   const ahora = Date.now();
   if ((entrada && entrada > ahora) || (salida && salida > ahora)) return { ok: false, error: 'No se puede pedir una corrección para una hora que todavía no pasó.' };
   if ((entrada || salida) < ahora - 60 * 86400000) return { ok: false, error: 'Solo se pueden corregir los últimos 60 días. Hablalo con el administrador.' };
+  // Una salida sola tiene que cerrar una entrada real (y una entrada sola, abrir antes de una salida real).
+  const H = HORAS_MAX_TURNO * 3600000;
+  const mios = marcajes_().filter(m => m.empleadoId === e.id);
+  const fmt = f => Utilities.formatDate(f, TZ, "dd/MM 'a las' HH:mm");
+  if (tipo === 'SALIDA') {
+    const prev = mios.filter(m => m.tipo === 'ENTRADA' && m.fechaHora < salida && salida - m.fechaHora <= H)
+      .sort((a, b) => b.fechaHora - a.fechaHora)[0];
+    if (!prev) {
+      const ult = mios.filter(m => m.tipo === 'ENTRADA' && m.fechaHora >= salida).sort((a, b) => a.fechaHora - b.fechaHora)[0];
+      return { ok: false, error: ult && ult.fechaHora - salida < 86400000
+        ? `Esa salida es antes (o a la misma hora) que tu entrada del ${fmt(ult.fechaHora)}. Si te fuiste después de medianoche, poné el día siguiente.`
+        : 'No encuentro una entrada tuya antes de esa salida. Si no marcaste nada ese día, elegí "No marqué nada ese día".' };
+    }
+  }
+  if (tipo === 'ENTRADA') {
+    const sig = mios.some(m => m.tipo === 'SALIDA' && m.fechaHora > entrada && m.fechaHora - entrada <= H);
+    if (!sig) return { ok: false, error: 'No encuentro una salida tuya después de esa entrada. Si no marcaste nada ese día, elegí "No marqué nada ese día".' };
+  }
+  // El mismo pedido dos veces (doble toque en Enviar) no se vuelve a cargar.
+  const igual = correcciones_().some(c => c.empleadoId === e.id && c.estado === 'pendiente' && c.tipo === tipo &&
+    c.entrada === (entrada ? String(d.entrada) : '') && c.salida === (salida ? String(d.salida) : ''));
+  if (igual) { const r = accEstado_(d); r.pedido = true; return r; }
   const motivo = String(d.motivo || '').trim();
   if (!motivo) return { ok: false, error: 'Contá qué pasó (por ejemplo: me olvidé, no tenía internet).' };
   hojaOCrear_('Correcciones').appendRow([uid_(), e.id, e.nombre, tipo,
