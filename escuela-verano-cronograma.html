@@ -70,7 +70,7 @@ td:first-child{font-weight:800;white-space:nowrap}
 <header class="band hero">
   <div class="wrap">
     <h1>Cronograma de la mañana · Escuela de Verano</h1>
-    <p class="lead">Una guía para los profes: qué hace cada grupo en cada horario, cuándo le toca la pileta y qué foco tiene cada día. El horario es el mismo toda la semana y lo que cambia es la actividad del día.</p>
+    <p class="lead">Una guía para los profes: qué hace cada grupo en cada horario, cuándo le toca la pileta y qué foco tiene cada día. El horario es el mismo toda la semana: todos los días hay deporte, un taller y el foco del día, que va cambiando.</p>
     <div class="pool" aria-label="Turnos de pileta por grupo">
       <div class="axis"><span></span><div class="ticks" id="ticks"></div></div>
       <div id="pool"></div>
@@ -142,79 +142,92 @@ td:first-child{font-weight:800;white-space:nowrap}
 <script>
 {
 const START=9*60,END=13*60;
+const RONDA=['Ronda de bienvenida','Canción, asistencia y qué vamos a hacer hoy. El primer día: todos juntos en la cancha de fútbol, presentación del equipo y las 3 reglas.'];
 const GROUPS=[
   {id:'s23',name:'Sala de 2 y 3',short:'2 y 3',color:'var(--g1)',end:'12:00',pool:['10:30','11:00','Chica'],staff:'Base en el salón y el deck · Marisol, Yami y Lucía',
    rows:[['9:00','Llegada','Las seños los reciben en la entrada y los despegan de los papás: despedida corta, con mucha onda y sin dudar.'],
-         ['9:20','Bienvenida en la cancha de fútbol','Todos juntos: presentación del equipo, una canción y las 3 reglas.'],
-         ['9:40','A la base','Juego de nombres y recorrido para mostrarles los baños, la pileta y la base.'],
-         ['10:00','Actividad del día','FOCO'],
+         ['9:20',...RONDA],
+         ['9:35','Actividad del día','FOCO'],
+         ['10:00','Taller','TALLER'],
          ['10:20','Cambiarse para la pileta','Malla y protector, listos en la puerta a las 10:30.'],
          ['10:30','Pileta chica','Juegos en el agua con las seños adentro: regaderas, pelotitas y canciones.','pool'],
          ['11:00','Cambiado','Ropa seca, pañal si hace falta y protector otra vez.'],
-         ['11:15','Merienda','Con los de 4 años, a la sombra y con agua.'],
-         ['11:35','Relajación','Cuento con títeres, música suave y masajito con pelotita.','calm'],
-         ['11:50','Despedida','Ronda de cierre. Se retiran a las 12, solo con autorizados.']]},
+         ['11:10','Merienda','Con los de 4 años, a la sombra y con agua.'],
+         ['11:25','Deporte','DEPORTE'],
+         ['11:40','Relajación y cuento','Colchonetas, luz baja, música suave y el cuento del día con títeres.','calm'],
+         ['11:55','Despedida','Canción de chau. Salen a las 12, solo con autorizados.']]},
   {id:'g4',name:'4 años',short:'4 años',color:'var(--g2)',end:'13:00',pool:['10:00','10:30','Baja'],staff:'Base en el salón y el deck · Marisol, Yami (hasta las 12) y Lucía',
    rows:[['9:00','Llegada','Las seños los reciben en la entrada y los llevan a la base.'],
-         ['9:20','Bienvenida en la cancha de fútbol','Todos juntos: presentación del equipo, una canción y las 3 reglas.'],
-         ['9:40','A la base y a cambiarse','Juego de nombres, recorrido corto y malla puesta a las 9:55.'],
+         ['9:20',...RONDA],
+         ['9:40','Cambiarse para la pileta','Malla y protector, listos en la puerta a las 9:55.'],
          ['10:00','Pileta, parte baja','Con flota: casi ninguno sabe nadar. Confianza, patada y burbujas.','pool'],
          ['10:30','Cambiado','Ropa seca y protector otra vez.'],
          ['10:45','Actividad del día','FOCO'],
-         ['11:15','Merienda','Con la sala de 2 y 3, a la sombra y con agua.'],
-         ['11:35','Al aire libre','Juego de la temática: búsqueda con pistas dibujadas, mancha o escondida.'],
-         ['12:15','Relajación','Yoga con cuentos y respiración del globo.','calm'],
-         ['12:45','Ordenar','Mochilas y ropa mojada. Salida a las 13 o se quedan con Marisol.']]},
+         ['11:10','Merienda','Con la sala de 2 y 3, a la sombra y con agua.'],
+         ['11:30','Deporte','DEPORTE'],
+         ['12:00','Taller','TALLER'],
+         ['12:25','Relajación y cuento','Yoga con cuentos, respiración del globo y el cuento del día.','calm'],
+         ['12:45','Ordenar y salida','Mochilas y ropa mojada. Salida a las 13 o se quedan con Marisol.']]},
   {id:'g57',name:'De 5 a 7 años',short:'5 a 7',color:'var(--g3)',end:'13:00',pool:['10:50','11:35','Grande'],staff:'Base en el deck · Valen',
    rows:[['9:00','Llegada','Valen en la entrada con su grupo, separándolos rápido.'],
-         ['9:20','Bienvenida en la cancha de fútbol','Todos juntos: presentación del equipo, una canción y las 3 reglas.'],
-         ['9:40','A la base','Juego de nombres y recorrido: baños, pileta y base.'],
-         ['10:00','Educación física','FOCO'],
+         ['9:20',...RONDA],
+         ['9:40','Deporte','DEPORTE'],
          ['10:20','Merienda','Antes de la pileta, a la sombra y con agua.'],
          ['10:40','Cambiarse para la pileta','Listos en la puerta a las 10:50.'],
          ['10:50','Pileta grande','Con profe en el agua y guardavidas mirando. Los que no nadan, en la parte baja.','pool'],
          ['11:35','Cambiado','Ropa seca y protector otra vez.'],
-         ['11:55','Al aire libre','Juego grande de la temática: búsqueda del tesoro, policías y ladrones o postas.'],
-         ['12:25','Relajación','Estiramiento, respiración y un cuento corto.','calm'],
-         ['12:45','Ordenar','Mochilas y ropa mojada. Salida a las 13.']]},
+         ['11:50','Actividad del día','FOCO'],
+         ['12:15','Taller','TALLER'],
+         ['12:35','Relajación','Estiramiento, respiración y un cuento corto.','calm'],
+         ['12:45','Ordenar y salida','Mochilas y ropa mojada. Salida a las 13.']]},
   {id:'g813',name:'De 8 a 13 años',short:'8 a 13',color:'var(--g4)',end:'13:00',pool:['11:45','12:30','Grande'],staff:'Base en el quincho y el patio de piedra · Nahuel',
    rows:[['9:00','Llegada','Nahuel en la entrada con su grupo.'],
-         ['9:20','Bienvenida en la cancha de fútbol','Todos juntos: presentación del equipo, una canción y las 3 reglas.'],
-         ['9:40','A la base','Juego de nombres, recorrido y se arman los equipos.'],
-         ['10:00','Educación física','FOCO'],
-         ['10:45','Deporte al aire libre','Torneo o juego grande: fútbol, handball, quemado o la temática en versión desafío.'],
+         ['9:20',...RONDA],
+         ['9:40','Actividad del día','FOCO'],
+         ['10:10','Deporte','DEPORTE'],
+         ['10:50','Taller','TALLER'],
          ['11:15','Merienda','Antes de la pileta, a la sombra y con agua.'],
          ['11:35','Cambiarse para la pileta','Listos en la puerta a las 11:45.'],
          ['11:45','Pileta grande','Natación con profe: técnica, postas y juegos de agua.','pool'],
          ['12:30','Cambiado y estiramiento','Ropa seca, protector y estiramiento suave.','calm'],
-         ['12:45','Ordenar','Mochilas y ropa mojada. Salida a las 13.']]}
+         ['12:45','Ordenar y salida','Mochilas y ropa mojada. Salida a las 13.']]}
 ];
 const DAYS=[
-  {id:'lun',name:'Lunes',focus:'Coordinación y equilibrio',
+  {id:'lun',name:'Lunes',focus:'Coordinación y equilibrio',sport:'Fútbol',art:'Pintura',
    ideas:{s23:'Circuito blando: gatear, trepar, rodar y saltar en aros. Caminar sobre una soga en el piso.',
           g4:'Circuito con conos y aros, equilibrio sobre la línea, lanzar pelotitas a un balde.',
           g57:'Escalera de agilidad, saltos en aros, malabares con pañuelos y "el espejo".',
-          g813:'Circuito cronometrado: escalera, conos, saltos y pases con dos pelotas. Superar el tiempo propio.'}},
-  {id:'mar',name:'Martes',focus:'Ritmo y baile',
+          g813:'Circuito cronometrado: escalera, conos, saltos y pases con dos pelotas. Superar el tiempo propio.'},
+   dep:{s23:'Patear la pelota grande al arco y hacerla rodar entre conos.',g4:'Conducir la pelota entre conos y patear al arco sin arquero.',g57:'Minifútbol con reglas simples y todos tocan antes de patear.',g813:'Fútbol 5 con equipos mezclados y fair play que suma puntos.'},
+   tal:{s23:'Pintar con dedos y esponjas sobre papel grande.',g4:'Pintura con témperas del personaje de la temática.',g57:'Mural en grupo de la temática de la semana.',g813:'Diseñar la bandera o escudo del equipo para toda la semana.'}},
+  {id:'mar',name:'Martes',focus:'Ritmo y baile',sport:'Handball y juegos con pelota de mano',art:'Música',
    ideas:{s23:'Canciones con gestos, estatuas musicales y baile con cintas y pañuelos.',
           g4:'Estatuas musicales, la "silla" sin eliminados y una coreo cortita de la temática.',
           g57:'Coreo de la semana, freeze dance y juegos de imitación de ritmos con palmas.',
-          g813:'Armar en equipo una coreo de 1 minuto para mostrar el viernes y desafíos de ritmo.'}},
-  {id:'mie',name:'Miércoles',focus:'Deportes y juegos en equipo',
-   ideas:{s23:'Pelotas grandes: patear al arco, hacer rodar y meter en la caja. Bolos de botellas.',
-          g4:'Minifútbol sin arquero, postas de a dos y la mancha por equipos.',
-          g57:'Postas, quemado, "capturar la bandera" y minideportes rotando.',
-          g813:'Torneo del día (fútbol, handball o vóley) con equipos mezclados y fair play que suma puntos.'}},
-  {id:'jue',name:'Jueves',focus:'Naturaleza y exploración',
+          g813:'Armar en equipo una coreo de 1 minuto para mostrar el viernes y desafíos de ritmo.'},
+   dep:{s23:'Tirar pelotas de colores al aro o a la caja.',g4:'Lanzar y atrapar de a dos, tiro al aro bajo.',g57:'Pases en ronda, "los 10 pases" y tiro al arco.',g813:'Handball reducido y "los 10 pases" con defensa.'},
+   tal:{s23:'Maracas con botellitas y arroz, y a tocar.',g4:'Instrumentos con material reciclado y banda del grupo.',g57:'Ritmos con vasos y palmas, canción del grupo.',g813:'Percusión corporal y la música de la coreo del viernes.'}},
+  {id:'mie',name:'Miércoles',focus:'Juegos cooperativos',sport:'Quemado y vóley',art:'Manualidades de la temática',
+   ideas:{s23:'Paracaídas de colores: subir, bajar y hacer saltar pelotitas entre todos.',
+          g4:'Paracaídas, "el tren" y llevar una pelota grande entre todos sin que se caiga.',
+          g57:'"Nadie toca el piso" (islas), rescate en la mancha y transportar objetos en equipo.',
+          g813:'Desafíos de equipo: puente humano, atravesar la "telaraña" de sogas y el aro que pasa sin soltarse las manos.'},
+   dep:{s23:'Pasarse la pelota grande sentados en ronda.',g4:'Quemado con pelota blanda: el que queda quemado ayuda a su equipo.',g57:'Quemado cooperativo: los quemados se rescatan.',g813:'Vóley con globo o pelota liviana y quemado por equipos.'},
+   tal:{s23:'Collage con papeles y stickers de la temática.',g4:'Armar un accesorio de la temática (sombrero, máscara).',g57:'Manualidad grande en grupo: barco, cohete o fósil de cartón.',g813:'Construir en equipo la maqueta o el escenario de la temática.'}},
+  {id:'jue',name:'Jueves',focus:'Naturaleza y exploración',sport:'Atletismo y postas',art:'Ciencia y experimentos',
    ideas:{s23:'Buscar hojas y piedras, pintar con agua y juegos con baldecitos.',
           g4:'Búsqueda de colores en la naturaleza, huellas en la arena y juegos de agua.',
           g57:'Búsqueda del tesoro con mapa, observación de bichos y arte con hojas.',
-          g813:'Orientación con mapa y pistas, desafíos de supervivencia de la temática y juegos de agua.'}},
-  {id:'vie',name:'Viernes',focus:'Día temático y show de GLORIN',
+          g813:'Orientación con mapa y pistas, desafíos de supervivencia de la temática y juegos de agua.'},
+   dep:{s23:'Carreritas cortas de a dos y saltar como animales.',g4:'Postas con aros y conos, saltos en bolsa.',g57:'Postas por equipos, saltos y carreras de velocidad.',g813:'Mini atletismo: velocidad, salto en largo, lanzamiento y postas.'},
+   tal:{s23:'Hielo con juguetitos adentro para rescatar.',g4:'Volcán de bicarbonato y vinagre, o "qué flota y qué se hunde".',g57:'Experimentos de colores y burbujas gigantes.',g813:'Cohetes de agua o de papel, y el experimento de la temática.'}},
+  {id:'vie',name:'Viernes',focus:'Día temático y show de GLORIN',sport:'Olimpíadas temáticas',art:'Disfraces y caritas pintadas',
    ideas:{s23:'Disfraz o accesorio de la temática y la parte musical del show con las seños.',
           g4:'Vienen disfrazados, show de GLORIN y búsqueda temática corta.',
           g57:'Show de GLORIN, gran búsqueda del tesoro temática y foto grupal.',
-          g813:'Show de GLORIN, presentación de la coreo y gran desafío final de la semana.'}}
+          g813:'Show de GLORIN, presentación de la coreo y gran desafío final de la semana.'},
+   dep:{s23:'Recorrido de la temática con premio para todos.',g4:'Olimpíadas cortitas de la temática.',g57:'Olimpíadas temáticas por estaciones.',g813:'Olimpíadas temáticas con el puntaje de la semana.'},
+   tal:{s23:'Caritas pintadas y coronas de la temática.',g4:'Terminar el disfraz o accesorio de la semana.',g57:'Maquillaje simple y foto grupal disfrazados.',g813:'Ensayo final y presentación de la coreo.'}}
 ];
 const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
 const pct=t=>((mins(t)-START)/(END-START)*100);
@@ -229,7 +242,7 @@ document.getElementById('pool').innerHTML=GROUPS.map(x=>{
 
 function render(){
   try{localStorage.setItem('cron',JSON.stringify({g:g.id,d:d.id}))}catch(e){}
-  document.getElementById('days').innerHTML=DAYS.map(x=>`<button class="day" aria-pressed="${x===d}" data-d="${x.id}"><b>${x.name}</b><small>${esc(x.focus)}</small></button>`).join('');
+  document.getElementById('days').innerHTML=DAYS.map(x=>`<button class="day" aria-pressed="${x===d}" data-d="${x.id}"><b>${x.name}</b><small>${esc(x.focus)}<br>⚽ ${esc(x.sport)} · 🎨 ${esc(x.art)}</small></button>`).join('');
   document.getElementById('tabs').innerHTML=GROUPS.map(x=>`<button class="tab" aria-pressed="${x===g}" data-g="${x.id}"><i style="background:${x.color}"></i>${esc(x.name)}</button>`).join('');
   let rows=g.rows.map(r=>r.slice());
   if(d.id==='vie'){
@@ -238,13 +251,13 @@ function render(){
   }
   document.getElementById('sched').innerHTML=`<h3 style="font-size:22px;padding:12px 0 4px">${esc(g.name)} · ${d.name}</h3><p style="margin:0 0 6px;color:var(--soft)">${esc(g.staff)}<br>De 9 a ${g.end.replace(':00','')} h · foco: <b style="color:var(--ink)">${esc(d.focus)}</b></p>`+
     rows.map(r=>{
-      const txt=r[2]==='FOCO'?`<b>${esc(d.focus)}:</b> ${esc(d.ideas[g.id])}`:esc(r[2]);
-      const tag=r[3]==='pool'?`<span class="tag" style="background:var(--sun)">pileta</span>`:r[3]==='calm'?`<span class="tag" style="background:#bfe3ff">calma</span>`:r[3]==='fri'?`<span class="tag" style="background:${g.color}">viernes</span>`:r[2]==='FOCO'?`<span class="tag" style="background:${g.color}">del día</span>`:'';
+      const txt=r[2]==='FOCO'?`<b>${esc(d.focus)}:</b> ${esc(d.ideas[g.id])}`:r[2]==='DEPORTE'?`<b>${esc(d.sport)}:</b> ${esc(d.dep[g.id])}`:r[2]==='TALLER'?`<b>${esc(d.art)}:</b> ${esc(d.tal[g.id])}`:esc(r[2]);
+      const tag=r[3]==='pool'?`<span class="tag" style="background:var(--sun)">pileta</span>`:r[3]==='calm'?`<span class="tag" style="background:#bfe3ff">calma</span>`:r[3]==='fri'?`<span class="tag" style="background:${g.color}">viernes</span>`:r[2]==='FOCO'?`<span class="tag" style="background:${g.color}">del día</span>`:r[2]==='DEPORTE'?`<span class="tag" style="background:#9fe0a0">deporte</span>`:r[2]==='TALLER'?`<span class="tag" style="background:#ffd2a8">taller</span>`:'';
       return `<div class="row"><div class="t">${r[0]}</div><div><h3>${esc(r[1])}${tag}</h3><p>${txt}</p></div></div>`}).join('');
-  document.getElementById('ideas').innerHTML=`<h3>${d.name}: ${esc(d.focus)}</h3><ul>${GROUPS.map(x=>`<li><b>${esc(x.short)}:</b> ${esc(d.ideas[x.id])}</li>`).join('')}</ul>`;
+  document.getElementById('ideas').innerHTML=`<h3>${d.name}</h3><p style="margin:0 0 6px"><b>Foco:</b> ${esc(d.focus)} · <b>Deporte:</b> ${esc(d.sport)} · <b>Taller:</b> ${esc(d.art)}</p><ul>${GROUPS.map(x=>`<li><b>${esc(x.short)}:</b> ${esc(d.ideas[x.id])} <b>Deporte:</b> ${esc(d.dep[x.id])} <b>Taller:</b> ${esc(d.tal[x.id])}</li>`).join('')}</ul>`;
 }
 document.getElementById('bank').innerHTML=`<thead><tr><th>Día</th>${GROUPS.map(x=>`<th>${esc(x.name)}</th>`).join('')}</tr></thead><tbody>`+
-  DAYS.map(x=>`<tr><td data-l="Día">${x.name}<br><small style="font-weight:400;color:var(--soft)">${esc(x.focus)}</small></td>${GROUPS.map(y=>`<td data-l="${esc(y.name)}">${esc(x.ideas[y.id])}</td>`).join('')}</tr>`).join('')+'</tbody>';
+  DAYS.map(x=>`<tr><td data-l="Día">${x.name}<br><small style="font-weight:400;color:var(--soft)">${esc(x.focus)}<br>⚽ ${esc(x.sport)}<br>🎨 ${esc(x.art)}</small></td>${GROUPS.map(y=>`<td data-l="${esc(y.name)}">${esc(x.ideas[y.id])}<br><b>⚽</b> ${esc(x.dep[y.id])}<br><b>🎨</b> ${esc(x.tal[y.id])}</td>`).join('')}</tr>`).join('')+'</tbody>';
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-d],[data-g]');if(!b)return;
   if(b.dataset.d)d=DAYS.find(x=>x.id===b.dataset.d);
