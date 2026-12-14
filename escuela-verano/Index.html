@@ -1599,16 +1599,21 @@ function planEditable(i) {
   const P = sede(i.sede).precios;
   const tAct = (P.turnos.find(t => t.nombre === i.turno) || P.turnos[0]).id;
   const exAct = String(i.extras || '').split(',').map(x => x.trim());
-  return `<details style="margin:14px 0;border:2px solid var(--borde, #ddd);border-radius:14px;padding:10px 14px"><summary style="cursor:pointer;font-weight:800" onclick="setTimeout(()=>peRefrescar('${i.id}'),50)">✏️ Cambiar turno, opcionales o descuento</summary>
-    <p class="muted chico">Mismos días (${i.dias.length}). Se recalcula con los precios de su etapa y se mantiene la inscripción que ya pagó.</p>
+  const DS = ['lu', 'ma', 'mi', 'ju', 'vi'];
+  const semanasHtml = (sede(i.sede).semanas || []).map(w => `<div class="peSem" style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0">
+      <label style="min-width:118px;font-weight:700;font-size:13px"><input type="checkbox" onchange="this.closest('.peSem').querySelectorAll('.peDia').forEach(x=>x.checked=this.checked);peCalcular('${i.id}')" ${w.dias.every(x => i.dias.includes(x)) ? 'checked' : ''}> Sem. ${fCorta(w.desde)}</label>
+      ${w.dias.map(x => `<label style="font-size:12px;border:1px solid #ccd;border-radius:8px;padding:2px 6px"><input type="checkbox" class="peDia" value="${x}" ${i.dias.includes(x) ? 'checked' : ''} onchange="peCalcular('${i.id}')"> ${DS[(new Date(x + 'T12:00:00').getDay() + 6) % 7] || ''} ${+x.slice(8)}</label>`).join('')}</div>`).join('');
+  return `<details style="margin:14px 0;border:2px solid var(--borde, #ddd);border-radius:14px;padding:10px 14px"><summary style="cursor:pointer;font-weight:800" onclick="setTimeout(()=>peRefrescar('${i.id}'),50)">✏️ Cambiar días, turno, opcionales o descuento</summary>
+    <p class="muted chico">Se recalcula con los precios de su etapa y se mantiene la inscripción que ya pagó. Las semanas completas se cobran como semana.</p>
+    <label>Días</label><div style="max-height:220px;overflow:auto">${semanasHtml}</div>
     <label>Turno</label><select id="peTurno" onchange="peRefrescar('${i.id}')">${P.turnos.map(t => `<option value="${t.id}" ${t.id === tAct ? 'selected' : ''}>${esc(t.nombre)} · ${esc(t.horario || '')}</option>`).join('')}</select>
     <label>Opcionales</label><div id="peExtras">${P.extras.map(e => `<label class="opcion" style="margin:4px 0" data-turnos="${(e.turnos || []).join(',')}"><input type="checkbox" class="peEx" value="${e.id}" ${exAct.includes(e.nombre) ? 'checked' : ''} onchange="peCalcular('${i.id}')"><span>${esc(e.nombre)} <small class="muted">${esc(e.precioSemana ? pesos(e.precioSemana) + '/sem' : pesos(e.precioDia) + '/día')}</small></span></label>`).join('')}</div>
     <div class="grid2"><div><label>Descuento ($)</label><input type="number" id="peDesc" value="${i.descuento || 0}" oninput="peCalcular('${i.id}')">${!DUENO() && A.topeDescuentoPct ? `<small class="muted">Hasta ${A.topeDescuentoPct}% de la cuota; más que eso lo aprueba la dirección.</small>` : ''}</div><div><label>Motivo</label><input type="text" id="peMotivo" placeholder="Ej.: precio preventa – familia de Facundo"></div></div>
     <div id="peCuenta" class="muted chico" style="margin-top:10px"></div>
-    <button class="btn full" style="margin-top:10px" onclick="peGuardar(this,'${i.id}')">Guardar turno, opcionales y descuento</button></details>`;
+    <button class="btn full" style="margin-top:10px" onclick="peGuardar(this,'${i.id}')">Guardar cambios</button></details>`;
 }
 function peDatos(id) {
-  return { inscripcionId: id, turno: val('peTurno'), extras: [...document.querySelectorAll('.peEx:checked')].filter(x => !x.disabled).map(x => x.value), descuento: val('peDesc'), motivo: val('peMotivo') };
+  return { inscripcionId: id, turno: val('peTurno'), extras: [...document.querySelectorAll('.peEx:checked')].filter(x => !x.disabled).map(x => x.value), descuento: val('peDesc'), motivo: val('peMotivo'), dias: [...document.querySelectorAll('.peDia:checked')].map(x => x.value) };
 }
 function peRefrescar(id) {
   const t = val('peTurno');
@@ -1621,7 +1626,7 @@ function peCalcular(id) {
   PE_T = setTimeout(() => {
     const box = $('#peCuenta'); if (!box) return; box.innerHTML = '<span class="spin"></span> Calculando…';
     api('editarPlanInsc', Object.assign(peDatos(id), { soloCalcular: true }), 'admin').then(q => {
-      box.innerHTML = `<table class="t"><tr><td>${esc(q.turno)} · ${q.cantDias} días</td><td class="derecha">${pesos(q.cuota)}</td></tr>${q.extras.map(e => `<tr><td>${esc(e.nombre)}</td><td class="derecha">${pesos(e.monto)}</td></tr>`).join('')}
+      box.innerHTML = `<table class="t"><tr><td>${esc(q.turno)} · ${esc(q.detalle || q.cantDias + ' días')}</td><td class="derecha">${pesos(q.cuota)}</td></tr>${q.extras.map(e => `<tr><td>${esc(e.nombre)}</td><td class="derecha">${pesos(e.monto)}</td></tr>`).join('')}
         ${q.descuento ? `<tr><td>Descuento</td><td class="derecha">− ${pesos(q.descuento)}</td></tr>` : ''}${q.matricula ? `<tr><td>Inscripción</td><td class="derecha">${pesos(q.matricula)}</td></tr>` : ''}
         <tr><td><b>Total</b></td><td class="derecha"><b>${pesos(q.total)}</b></td></tr><tr><td>Pagado</td><td class="derecha">${pesos(q.pagado)}</td></tr><tr><td><b>Saldo</b></td><td class="derecha"><b>${pesos(q.saldo)}</b></td></tr></table><div>Precios de la etapa: ${esc(q.etapa)}</div>`;
     }).catch(e => { box.textContent = e.message; });

@@ -1598,14 +1598,24 @@ function accEditarPlanInsc_(d, sesion) {
   if (!pub) throw new Error('No encuentro la sede.');
   const P = pub.precios;
   if (!P.turnos.some(t => t.id === d.turno)) throw new Error('Elegí un turno.');
-  const dias = String(i.dias || '').split(',').filter(Boolean);
+  const actuales = String(i.dias || '').split(',').filter(Boolean);
+  // La administración puede cambiar los días (sumar o sacar semanas y días sueltos)
+  const validos = {}; pub.semanas.forEach(w => w.dias.forEach(x => { validos[x] = 1; }));
+  const cambiaDias = Array.isArray(d.dias);
+  const dias = cambiaDias ? d.dias.filter((x, k, a) => validos[x] && a.indexOf(x) === k).sort() : actuales;
+  if (cambiaDias && !dias.length) throw new Error('Elegí al menos un día.');
+  if (cambiaDias) {
+    const otras = {}; filas_('Inscripciones').forEach(x => { if (x.id !== i.id && x.chicoId === i.chicoId && x.estado !== 'Cancelada' && !esEvento_(x)) String(x.dias || '').split(',').forEach(y => { otras[y] = 1; }); });
+    const rep = dias.filter(x => otras[x]);
+    if (rep.length) throw new Error(i.chico + ' ya está inscripto en otra inscripción el ' + rep.map(fechaCorta_).join(', ') + '.');
+  }
   const etapa = P.etapas.filter(e => e.nombre === i.etapa || e.id === i.etapa)[0] || P.etapas[P.etapas.length - 1];
   const plan = { turno: d.turno, extras: Array.isArray(d.extras) ? d.extras : [] };
-  if (String(i.modalidad) === 'Semanas') {
-    const completas = pub.semanas.filter(w => w.dias.length && w.dias.every(x => dias.indexOf(x) >= 0));
-    const enSem = {}; completas.forEach(w => w.dias.forEach(x => { enSem[x] = 1; }));
-    Object.assign(plan, { modalidad: 'semanas', semanas: completas.map(w => w.id), dias: dias.filter(x => !enSem[x]) });
-  } else Object.assign(plan, { modalidad: 'dias', dias });
+  // Las semanas completas se cobran como semana (o quincena); el resto, como días sueltos
+  const completas = pub.semanas.filter(w => w.dias.length && w.dias.every(x => dias.indexOf(x) >= 0));
+  const enSem = {}; completas.forEach(w => w.dias.forEach(x => { enSem[x] = 1; }));
+  if (completas.length && (cambiaDias || String(i.modalidad) === 'Semanas')) Object.assign(plan, { modalidad: 'semanas', semanas: completas.map(w => w.id), dias: dias.filter(x => !enSem[x]) });
+  else Object.assign(plan, { modalidad: 'dias', dias });
   const q = cotizarPuro_(pub, plan, 1, { hoy: hoy_(), etapaId: etapa.id, sinMatricula: [true] });
   if (!q.cantDias) throw new Error('No pude recalcular: la inscripción no tiene días.');
   const descuento = Math.max(0, Math.round(Number(d.descuento) || 0));
@@ -1615,11 +1625,13 @@ function accEditarPlanInsc_(d, sesion) {
   const matricula = Number(i.matricula) || 0;
   const total = Math.max(0, q.subtotal - descuento + matricula);
   const pagado = Number(i.pagado) || 0;
-  const res = { turno: q.turno.nombre, extras: q.extras, cuota: q.base, subtotal: q.subtotal, descuento, matricula, total, pagado, saldo: total - pagado, etapa: etapa.nombre, cantDias: q.cantDias };
+  const res = { turno: q.turno.nombre, extras: q.extras, cuota: q.base, detalle: q.detalleBase, subtotal: q.subtotal, descuento, matricula, total, pagado, saldo: total - pagado, etapa: etapa.nombre, cantDias: q.cantDias };
   if (d.soloCalcular) return res;
   const motivo = limpio_(d.motivo);
   const notas = motivo && String(i.notas || '').indexOf(motivo) < 0 ? [limpio_(i.notas), motivo].filter(Boolean).join(' · ') : limpio_(i.notas);
-  actualizar_('Inscripciones', i._fila, { turno: q.turno.nombre, extras: q.extras.map(e => e.nombre).join(', '), subtotal: q.subtotal, descuento, total, notas });
+  const cambios = { turno: q.turno.nombre, extras: q.extras.map(e => e.nombre).join(', '), subtotal: q.subtotal, descuento, total, notas };
+  if (cambiaDias) Object.assign(cambios, { dias: q.dias.join(','), cantDias: q.cantDias, fechaInicio: q.dias[0], fechaFin: q.dias[q.dias.length - 1], modalidad: plan.modalidad === 'semanas' ? 'Semanas' : 'Días sueltos' });
+  actualizar_('Inscripciones', i._fila, cambios);
   return Object.assign(res, recalcularInsc_(i.id));
 }
 
