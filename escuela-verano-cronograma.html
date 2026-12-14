@@ -74,7 +74,7 @@ td:first-child{font-weight:800;white-space:nowrap}
     <div class="pool" aria-label="Turnos de pileta por grupo">
       <div class="axis"><span></span><div class="ticks" id="ticks"></div></div>
       <div id="pool"></div>
-      <p class="note">🟨 Pileta: la grande para 5 a 7 y 8 a 13 (los que no nadan van a la chica) y la chica para 2-3 y 4 años. Nunca hay dos grupos en la misma pileta a la vez. Las rayas marcan cuando el grupo ya se fue.</p>
+      <p class="note">🟨 Guardavidas de 9:15 a 12:45. La sala de 2 y 3 usa la pileta chica; los de 4 años, la parte baja con flota; 5 a 7 y los grandes, la pileta grande. Cambiarse 10 minutos antes del horario, y nadie entra sin profe en el agua y guardavidas mirando. Las rayas marcan cuando el grupo ya se fue.</p>
     </div>
   </div>
 </header>
@@ -98,12 +98,31 @@ td:first-child{font-weight:800;white-space:nowrap}
           <p class="foot">Las temáticas de enero y febrero están cargadas en la app.</p>
         </div>
         <div class="box">
+          <h3>Antes y después</h3>
+          <ul>
+            <li><b>8:00</b> Marisol recibe a los de pack y pre-hora.</li>
+            <li><b>8:30</b> llega todo el equipo, se acomoda todo y música.</li>
+            <li><b>13 a 14 h</b> se quedan los de pack, completa y post-hora con Marisol (almuerzo o vianda).</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>Tarde · 13:30 a 17 h</h3>
+          <ul>
+            <li>Con Yami y Lucas. Dos grupos: de 6 a 7 años y de 9 en adelante.</li>
+            <li><b>14:30</b> pileta los de 6 a 7 (hasta 15:15).</li>
+            <li><b>15:15</b> pileta los grandes (hasta 16:00).</li>
+            <li><b>16:00</b> merienda.</li>
+          </ul>
+        </div>
+        <div class="box">
           <h3>Reglas de todos los días</h3>
           <ul>
-            <li>Al llegar, tomar asistencia en la app.</li>
-            <li>Agua y protector solar antes de cada actividad al aire libre.</li>
-            <li>A la pileta solo con guardavidas presentes y con el grupo.</li>
-            <li>Subir al menos una foto o un video del día.</li>
+            <li>Al llegar, marcar entrada en la app y a las 9:40 pasar asistencia.</li>
+            <li>Las 3 reglas: nos cuidamos, no vamos solos a ningún lado, a la pileta solo con profe y guardavidas.</li>
+            <li>Nadie va solo al baño. Botiquín a mano.</li>
+            <li>Al irse, cerrar el turno con la foto. Fotos solo de los que tienen permiso (la app lo muestra).</li>
+            <li>Se entrega a los chicos solo a los autorizados que figuran en la app.</li>
+            <li>Protector solar al llegar y otra vez después de la pileta.</li>
             <li>Los 24 y 31/12 la salida es hasta las 14 h.</li>
           </ul>
         </div>
@@ -124,45 +143,51 @@ td:first-child{font-weight:800;white-space:nowrap}
 {
 const START=9*60,END=13*60;
 const GROUPS=[
-  {id:'s23',name:'Sala de 2 y 3',short:'2 y 3',color:'var(--g1)',end:'12:00',pool:['10:30','11:00','Chica'],
-   rows:[['9:00','Llegada y ronda de saludo','Juego libre con bloques y masa mientras llegan. Canción de bienvenida.'],
-         ['9:20','Actividad del día','FOCO'],
-         ['9:50','Al aire libre','Arenero, burbujas, pelotas grandes y circuito blando a la sombra.'],
-         ['10:10','Merienda','Lavado de manos, merienda e hidratación.'],
-         ['10:30','Pileta chica','Juegos en el agua con las seños: regaderas, pelotitas y canciones.','pool'],
-         ['11:00','Cambiado y baño','Cambio de ropa y de pañal. Protector solar.'],
-         ['11:20','Relajación','Cuento con títeres, música suave y masajito con pelotita.','calm'],
-         ['11:45','Ronda de despedida','Repasamos lo que hicimos. Entrega a las familias a las 12.']]},
-  {id:'g4',name:'Pollitos (4 años)',short:'4 años',color:'var(--g2)',end:'13:00',pool:['11:15','12:00','Chica'],
-   rows:[['9:00','Llegada y ronda','Asistencia, canción de bienvenida y presentamos el día.'],
-         ['9:20','Educación física','FOCO'],
-         ['10:00','Al aire libre','Juego grande de la temática: mancha, escondida o búsqueda con pistas dibujadas.'],
-         ['10:30','Merienda','Merienda e hidratación a la sombra.'],
-         ['10:50','Taller temático','Arte o manualidad de la semana (barcos, cohetes, huellas).'],
-         ['11:15','Pileta chica','Confianza en el agua, patada, burbujas y juegos. Sin bracitos.','pool'],
-         ['12:00','Cambiado','Ducha, cambio de ropa y protector.'],
-         ['12:20','Relajación','Yoga con cuentos y respiración del globo.','calm'],
-         ['12:40','Juego tranqui y cierre','Dibujo libre o juego de mesa. Salida a las 13 o post-hora.']]},
-  {id:'g57',name:'De 5 a 7 años',short:'5 a 7',color:'var(--g3)',end:'13:00',pool:['11:00','11:45','Grande'],
-   rows:[['9:00','Llegada y ronda','Asistencia y el desafío del día.'],
-         ['9:15','Educación física','FOCO'],
-         ['10:00','Merienda','Merienda e hidratación.'],
-         ['10:20','Al aire libre','Juego grande de la temática: búsqueda del tesoro, policías y ladrones o postas.'],
-         ['11:00','Pileta grande','Natación por niveles con profe en el agua. Los que no nadan van a la chica.','pool'],
-         ['11:45','Cambiado','Ducha, cambio de ropa y protector.'],
-         ['12:05','Relajación','Estiramiento, respiración y un cuento corto o música.','calm'],
-         ['12:25','Taller','Arte, música o juegos de mesa según el día.'],
-         ['12:50','Ronda de cierre','Cada uno cuenta lo que más le gustó. Salida a las 13 o post-hora.']]},
-  {id:'g813',name:'De 8 a 13 años',short:'8 a 13',color:'var(--g4)',end:'13:00',pool:['10:00','10:45','Grande'],
-   rows:[['9:00','Llegada y ronda','Asistencia, se arman los equipos y el desafío del día.'],
-         ['9:15','Educación física','FOCO'],
-         ['10:00','Pileta grande','Natación con profe: técnica, postas y juegos de agua.','pool'],
-         ['10:45','Cambiado','Ducha, cambio de ropa y protector.'],
-         ['11:05','Merienda','Merienda e hidratación.'],
-         ['11:25','Deporte al aire libre','Torneo o juego grande: fútbol, handball, quemado o la temática en versión desafío.'],
-         ['12:15','Relajación','Estiramiento guiado y respiración. Charla de cómo salió el equipo.','calm'],
-         ['12:35','Taller y estrategia','Juegos de estrategia, preparar el viernes temático o armado de la coreo.'],
-         ['12:55','Cierre','Puntaje del día y orden del material. Salida a las 13 o post-hora.']]}
+  {id:'s23',name:'Sala de 2 y 3',short:'2 y 3',color:'var(--g1)',end:'12:00',pool:['10:30','11:00','Chica'],staff:'Base en el salón y el deck · Marisol, Yami y Lucía',
+   rows:[['9:00','Llegada','Las seños los reciben en la entrada y los despegan de los papás: despedida corta, con mucha onda y sin dudar.'],
+         ['9:20','Bienvenida en la cancha de fútbol','Todos juntos: presentación del equipo, una canción y las 3 reglas.'],
+         ['9:40','A la base','Juego de nombres y recorrido para mostrarles los baños, la pileta y la base.'],
+         ['10:00','Actividad del día','FOCO'],
+         ['10:20','Cambiarse para la pileta','Malla y protector, listos en la puerta a las 10:30.'],
+         ['10:30','Pileta chica','Juegos en el agua con las seños adentro: regaderas, pelotitas y canciones.','pool'],
+         ['11:00','Cambiado','Ropa seca, pañal si hace falta y protector otra vez.'],
+         ['11:15','Merienda','Con los de 4 años, a la sombra y con agua.'],
+         ['11:35','Relajación','Cuento con títeres, música suave y masajito con pelotita.','calm'],
+         ['11:50','Despedida','Ronda de cierre. Se retiran a las 12, solo con autorizados.']]},
+  {id:'g4',name:'4 años',short:'4 años',color:'var(--g2)',end:'13:00',pool:['10:00','10:30','Baja'],staff:'Base en el salón y el deck · Marisol, Yami (hasta las 12) y Lucía',
+   rows:[['9:00','Llegada','Las seños los reciben en la entrada y los llevan a la base.'],
+         ['9:20','Bienvenida en la cancha de fútbol','Todos juntos: presentación del equipo, una canción y las 3 reglas.'],
+         ['9:40','A la base y a cambiarse','Juego de nombres, recorrido corto y malla puesta a las 9:55.'],
+         ['10:00','Pileta, parte baja','Con flota: casi ninguno sabe nadar. Confianza, patada y burbujas.','pool'],
+         ['10:30','Cambiado','Ropa seca y protector otra vez.'],
+         ['10:45','Actividad del día','FOCO'],
+         ['11:15','Merienda','Con la sala de 2 y 3, a la sombra y con agua.'],
+         ['11:35','Al aire libre','Juego de la temática: búsqueda con pistas dibujadas, mancha o escondida.'],
+         ['12:15','Relajación','Yoga con cuentos y respiración del globo.','calm'],
+         ['12:45','Ordenar','Mochilas y ropa mojada. Salida a las 13 o se quedan con Marisol.']]},
+  {id:'g57',name:'De 5 a 7 años',short:'5 a 7',color:'var(--g3)',end:'13:00',pool:['10:50','11:35','Grande'],staff:'Base en el deck · Valen',
+   rows:[['9:00','Llegada','Valen en la entrada con su grupo, separándolos rápido.'],
+         ['9:20','Bienvenida en la cancha de fútbol','Todos juntos: presentación del equipo, una canción y las 3 reglas.'],
+         ['9:40','A la base','Juego de nombres y recorrido: baños, pileta y base.'],
+         ['10:00','Educación física','FOCO'],
+         ['10:20','Merienda','Antes de la pileta, a la sombra y con agua.'],
+         ['10:40','Cambiarse para la pileta','Listos en la puerta a las 10:50.'],
+         ['10:50','Pileta grande','Con profe en el agua y guardavidas mirando. Los que no nadan, en la parte baja.','pool'],
+         ['11:35','Cambiado','Ropa seca y protector otra vez.'],
+         ['11:55','Al aire libre','Juego grande de la temática: búsqueda del tesoro, policías y ladrones o postas.'],
+         ['12:25','Relajación','Estiramiento, respiración y un cuento corto.','calm'],
+         ['12:45','Ordenar','Mochilas y ropa mojada. Salida a las 13.']]},
+  {id:'g813',name:'De 8 a 13 años',short:'8 a 13',color:'var(--g4)',end:'13:00',pool:['11:45','12:30','Grande'],staff:'Base en el quincho y el patio de piedra · Nahuel',
+   rows:[['9:00','Llegada','Nahuel en la entrada con su grupo.'],
+         ['9:20','Bienvenida en la cancha de fútbol','Todos juntos: presentación del equipo, una canción y las 3 reglas.'],
+         ['9:40','A la base','Juego de nombres, recorrido y se arman los equipos.'],
+         ['10:00','Educación física','FOCO'],
+         ['10:45','Deporte al aire libre','Torneo o juego grande: fútbol, handball, quemado o la temática en versión desafío.'],
+         ['11:15','Merienda','Antes de la pileta, a la sombra y con agua.'],
+         ['11:35','Cambiarse para la pileta','Listos en la puerta a las 11:45.'],
+         ['11:45','Pileta grande','Natación con profe: técnica, postas y juegos de agua.','pool'],
+         ['12:30','Cambiado y estiramiento','Ropa seca, protector y estiramiento suave.','calm'],
+         ['12:45','Ordenar','Mochilas y ropa mojada. Salida a las 13.']]}
 ];
 const DAYS=[
   {id:'lun',name:'Lunes',focus:'Coordinación y equilibrio',
@@ -194,7 +219,7 @@ const DAYS=[
 const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
 const pct=t=>((mins(t)-START)/(END-START)*100);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let g=GROUPS[2],d=DAYS[0];
+let g=GROUPS[0],d=DAYS[0];
 try{const s=JSON.parse(localStorage.getItem('cron')||'{}');g=GROUPS.find(x=>x.id===s.g)||g;d=DAYS.find(x=>x.id===s.d)||d}catch(e){}
 
 document.getElementById('ticks').innerHTML=['9:00','10:00','11:00','12:00','13:00'].map(t=>`<span style="left:${pct(t)}%">${t.replace(':00',' h')}</span>`).join('');
@@ -211,7 +236,7 @@ function render(){
     const i=rows.findIndex(r=>r[2]==='FOCO');
     rows[i]=[rows[i][0],'Show de GLORIN','Todos los grupos juntos, disfrazados con la temática. Después, juego temático en el grupo.','fri'];
   }
-  document.getElementById('sched').innerHTML=`<h3 style="font-size:22px;padding:12px 0 4px">${esc(g.name)} · ${d.name}</h3><p style="margin:0 0 6px;color:var(--soft)">De 9 a ${g.end.replace(':00','')} h · foco: <b style="color:var(--ink)">${esc(d.focus)}</b></p>`+
+  document.getElementById('sched').innerHTML=`<h3 style="font-size:22px;padding:12px 0 4px">${esc(g.name)} · ${d.name}</h3><p style="margin:0 0 6px;color:var(--soft)">${esc(g.staff)}<br>De 9 a ${g.end.replace(':00','')} h · foco: <b style="color:var(--ink)">${esc(d.focus)}</b></p>`+
     rows.map(r=>{
       const txt=r[2]==='FOCO'?`<b>${esc(d.focus)}:</b> ${esc(d.ideas[g.id])}`:esc(r[2]);
       const tag=r[3]==='pool'?`<span class="tag" style="background:var(--sun)">pileta</span>`:r[3]==='calm'?`<span class="tag" style="background:#bfe3ff">calma</span>`:r[3]==='fri'?`<span class="tag" style="background:${g.color}">viernes</span>`:r[2]==='FOCO'?`<span class="tag" style="background:${g.color}">del día</span>`:'';
