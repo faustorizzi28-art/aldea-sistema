@@ -16,6 +16,8 @@ import seguridad from "../guiones/seguridad-pileta.json";
 import { Contador, GuionContador, duracionContador } from "./Contador";
 import contador from "../guiones/contador-familias.json";
 import { Alerta, GuionAlerta, duracionAlerta } from "./Alerta";
+import { Jornada, GuionJornada, duracionJornada } from "./Jornada";
+import jornada from "../guiones/jornada-2026-12-14.json";
 import alerta from "../guiones/alerta-reunion.json";
 
 // Acá se "registran" los videos. Cada <Composition> aparece en el Estudio.
@@ -106,6 +108,16 @@ export const RemotionRoot: React.FC = () => {
       fps={FPS}
       durationInFrames={duracionAlerta()}
       defaultProps={alerta as GuionAlerta}
+    />
+    <Composition
+      id="Jornada"
+      component={Jornada}
+      width={ANCHO}
+      height={ALTO}
+      fps={FPS}
+      durationInFrames={duracionJornada(jornada as GuionJornada)}
+      defaultProps={jornada as GuionJornada}
+      calculateMetadata={({ props }) => ({ durationInFrames: duracionJornada(props) })}
     />
     </>
   );
