@@ -270,7 +270,10 @@ function api(accion, datos, token) {
         if (sesion.n === 'administrativo' && SOLO_DUENO.indexOf(accion) >= 0) throw new Error('Eso lo hace la dirección.');
       }
     }
-    return { ok: true, data: def[1](datos || {}, sesion) };
+    // JSON ida y vuelta: las fechas pasan a texto. google.script.run no puede devolver objetos Date
+    // y, si hay uno, la respuesta llega vacía y la app muestra "Algo falló" aunque la acción se hizo.
+    const data = def[1](datos || {}, sesion);
+    return { ok: true, data: data === undefined ? null : JSON.parse(JSON.stringify(data)) };
   } catch (err) {
     return { ok: false, error: String((err && err.message) || err) };
   }
