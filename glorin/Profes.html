@@ -172,7 +172,11 @@ function api(fn, args){
   args = args || [];
   return new Promise(function(ok, ko){
     if (EN_APPS_SCRIPT){
-      var run = google.script.run.withSuccessHandler(ok).withFailureHandler(function(err){ ko(err instanceof Error ? err : new Error(String(err && err.message || err))); });
+      var run = google.script.run.withSuccessHandler(ok).withFailureHandler(function(err){
+        // Google a veces antepone "Error: " o "Exception: " al mensaje ("Error: SESION"): se lo sacamos
+        var msg = String(err && err.message || err || '').replace(/^(?:Uncaught\s+)?(?:Error|Exception|ScriptError):\s*/i, '');
+        ko(new Error(msg));
+      });
       run[fn].apply(run, args);
       return;
     }
@@ -205,7 +209,7 @@ function bloquear(on){ $('bloq').classList.toggle('on', !!on); }
 
 function manejarError(err){
   bloquear(false);
-  if (err && err.message === 'SESION'){ salirLocal('Tu sesión venció. Ingresá de nuevo.'); return; }
+  if (err && /SESION/.test(err.message)){ salirLocal('Tu sesión venció. Ingresá de nuevo.'); return; }
   toast(err && err.message || 'Algo salió mal. Probá de nuevo.', true);
 }
 
@@ -246,7 +250,7 @@ function cargar(){
     dibujar();
     if (S.foco) setTimeout(function(){ var el = $('ev-' + S.foco); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
   }).catch(function(err){
-    if (err && err.message === 'SESION') { TOKEN = ''; guardarLocal(CLAVE_TOKEN, ''); pantallaIngreso('Tu sesión venció. Ingresá de nuevo.'); }
+    if (err && /SESION/.test(err.message)) { TOKEN = ''; guardarLocal(CLAVE_TOKEN, ''); pantallaIngreso('Tu sesión venció. Ingresá de nuevo.'); }
     else { $('app').innerHTML = '<div class="card"><h2>Ups</h2><p>' + e(err.message) + '</p><button class="btn pri" onclick="location.reload()">Reintentar</button></div>'; }
   });
 }
