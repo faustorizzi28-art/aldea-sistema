@@ -1364,7 +1364,7 @@ function pHoras() {
     <div class="kpis"><div class="kpi"><span>Días trabajados</span><b>${L.dias}</b></div><div class="kpi"><span>Horas</span><b>${String(L.horas).replace('.', ',')}</b></div>
     <div class="kpi"><span>Feriados pagos</span><b>${L.feriados}</b></div><div class="kpi"><span>A cobrar</span><b>${pesos(L.devengado)}</b></div><div class="kpi"><span>Cobrado</span><b>${pesos(L.pagado)}</b></div></div>
     <p class="muted chico">${esc(L.formaPago)} · ${pesos(L.valor)}${L.forma === 'quincena' && L.proporcion < 100 ? ' (esta quincena es parte de la temporada: ' + L.proporcion + '%)' : ''}. ${L.saldo > 0 ? 'Te queda por cobrar <b>' + pesos(L.saldo) + '</b>.' : ''}</p>
-    <div class="card">${L.turnos.length ? L.turnos.slice().reverse().map(t => `<div class="lista-item"><b class="crece">${fLarga(t.dia)}</b><span class="muted chico">${esc(t.entrada)} a ${esc(t.salida)}</span><b>${String(Math.round(t.horas * 100) / 100).replace('.', ',')} h</b></div>`).join('') : '<p class="muted">Sin turnos en esta quincena.</p>'}</div>
+    <div class="card">${L.turnos.length ? L.turnos.slice().reverse().map(t => `<div class="lista-item"><b class="crece">${fLarga(t.dia)}</b><span class="muted chico">${esc(t.entrada)} a ${esc(t.salida)}${t.horario ? ' · horario ' + esc(t.horario) : ''}${t.sinHorario ? ' · sin horario cargado' : ''}${t.marcadas && t.marcadas - t.horas > 0.01 ? ' · marcó ' + String(Math.round(t.marcadas * 100) / 100).replace('.', ',') + ' h' : ''}</span><b>${String(Math.round(t.horas * 100) / 100).replace('.', ',')} h</b></div>`).join('') : '<p class="muted">Sin turnos en esta quincena.</p>'}</div>
     <button class="btn claro full" onclick="salir('profe')">Cerrar sesión</button>`;
 }
 function selPeriodo(actual, onchange) {
@@ -1857,7 +1857,7 @@ function formPagoProfe(id) {
 }
 function verTurnos(id) {
   const p = A.profes.find(x => x.id === id);
-  modal(`<h3>${esc(p.nombre)} · ${esc(p.liq.nombrePeriodo)}</h3>${p.liq.turnos.map(t => `<div class="lista-item"><b class="crece">${fLarga(t.dia)}</b><span class="muted chico">${esc(nomSede(t.sede))} · ${t.entrada} a ${t.salida}</span><b>${String(Math.round(t.horas * 100) / 100).replace('.', ',')} h</b></div>`).join('') || '<p class="muted">Sin turnos.</p>'}`);
+  modal(`<h3>${esc(p.nombre)} · ${esc(p.liq.nombrePeriodo)}</h3>${p.liq.turnos.map(t => `<div class="lista-item"><b class="crece">${fLarga(t.dia)}</b><span class="muted chico">${esc(nomSede(t.sede))} · ${t.entrada} a ${t.salida}${t.horario ? ' · horario ' + esc(t.horario) : ''}${t.sinHorario ? ' · sin horario cargado' : ''}${t.marcadas && t.marcadas - t.horas > 0.01 ? ' · marcó ' + String(Math.round(t.marcadas * 100) / 100).replace('.', ',') + ' h' : ''}</span><b>${String(Math.round(t.horas * 100) / 100).replace('.', ',')} h</b></div>`).join('') || '<p class="muted">Sin turnos.</p>'}`);
 }
 function formMarcaje(id) {
   const p = A.profes.find(x => x.id === id);

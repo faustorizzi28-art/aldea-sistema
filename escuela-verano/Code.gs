@@ -1109,9 +1109,30 @@ function diasHabiles_(desde, hasta, sedes) {
   return out;
 }
 
+/** Se pagan solo las horas dentro del horario cargado en Turnos (si llegó antes o se fue después, eso no suma).
+ *  Si ese día no tiene horario cargado, se pagan las horas marcadas. */
+function recortarAlHorario_(personaId, ts) {
+  const min = h => { const x = String(h || '').split(':').map(Number); return x.length === 2 && !isNaN(x[0]) && !isNaN(x[1]) ? x[0] * 60 + x[1] : null; };
+  const todos = filas_('Turnos').filter(t => t.personaId === personaId);
+  return ts.map(t => {
+    const dia = diaSemana_(t.dia);
+    const ventanas = todos.filter(x => String(x.dias || '').split(',').indexOf(dia) >= 0)
+      .map(x => [min(horaTxt_(x.desde)), min(horaTxt_(x.hasta))]).filter(v => v[0] !== null && v[1] !== null && v[1] > v[0]);
+    const e = min(t.entrada), s = min(t.salida);
+    if (!ventanas.length || e === null || s === null || s <= e) return Object.assign({}, t, { marcadas: t.horas, sinHorario: !ventanas.length });
+    // Une las ventanas que se pisan para no contar dos veces
+    ventanas.sort((a, b) => a[0] - b[0]);
+    const unidas = [];
+    ventanas.forEach(v => { const u = unidas[unidas.length - 1]; if (u && v[0] <= u[1]) u[1] = Math.max(u[1], v[1]); else unidas.push(v.slice()); });
+    const dentro = unidas.reduce((a, v) => a + Math.max(0, Math.min(s, v[1]) - Math.max(e, v[0])), 0) / 60;
+    return Object.assign({}, t, { horas: Math.min(t.horas, dentro), marcadas: t.horas,
+      horario: unidas.map(v => [v[0], v[1]].map(m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')).join('–')).join(', ') });
+  });
+}
+
 function liquidarProfe_(p, clave, marcProfe) {
   const per = periodo_(clave), hoy = hoy_();
-  const ts = turnos_(marcProfe || marcajes_().filter(m => m.profeId === p.id)).filter(t => t.dia >= per.desde && t.dia <= per.hasta);
+  const ts = recortarAlHorario_(p.id, turnos_(marcProfe || marcajes_().filter(m => m.profeId === p.id)).filter(t => t.dia >= per.desde && t.dia <= per.hasta));
   const horas = ts.reduce((a, t) => a + t.horas, 0);
   const dias = {}; ts.forEach(t => { dias[t.dia] = 1; });
   const sedes = sedesDeProfe_(p);
