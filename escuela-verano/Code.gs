@@ -181,7 +181,7 @@ const CONFIG = {
 };
 
 const HOJAS = {
-  Familias:      ['id', 'creado', 'email', 'adulto', 'dni', 'whatsapp', 'direccion', 'emergenciaNombre', 'emergenciaTel', 'autorizadosRetiro', 'comoNosConocio', 'sede', 'notas'],
+  Familias:      ['id', 'creado', 'email', 'adulto', 'dni', 'whatsapp', 'direccion', 'emergenciaNombre', 'emergenciaTel', 'autorizadosRetiro', 'comoNosConocio', 'sede', 'notas', 'emailsExtra'],
   Chicos:        ['id', 'familiaId', 'nombre', 'nacimiento', 'dni', 'sede', 'grupo', 'obraSocial', 'alergias', 'medicacion', 'condiciones', 'sabeNadar', 'autorizaFotos', 'notas', 'creado',
                   'controlEsfinteres', 'aptoFisico', 'aptoArchivo', 'aptoFecha', 'avisoApto'],
   Inscripciones: ['id', 'creado', 'familiaId', 'chicoId', 'chico', 'sede', 'grupo', 'modalidad', 'turno', 'extras', 'dias', 'cantDias', 'fechaInicio', 'fechaFin',
@@ -573,7 +573,7 @@ function accInscribir_(d) {
     const chicos = (d.chicos || []).filter(c => limpio_(c.nombre));
     if (!chicos.length) throw new Error('Cargá al menos un chico.');
 
-    let fam = filas_('Familias').filter(f => normEmail_(f.email) === email)[0];
+    let fam = famPorEmail_(email);
     // Validar fechas, edades y cupos ANTES de escribir nada en la planilla
     const q = cotizarServidor_(sede.id, d.plan, chicos.length, false);
     if (q.errores.length) throw new Error(q.errores[0]);
@@ -778,7 +778,7 @@ function accPedirCodigo_(d) {
   if (!email) throw new Error('Escribí tu mail.');
   const existe = rol === 'profe'
     ? filas_('Profes').some(p => normEmail_(p.email) === email && esSi_(p.activo))
-    : filas_('Familias').some(f => normEmail_(f.email) === email);
+    : !!famPorEmail_(email);
   if (!existe) throw new Error(rol === 'profe'
     ? 'Ese mail no está en el equipo todavía. Si sos nuevo, tocá "Pedir mi alta" abajo.'
     : 'No encontramos inscripciones con ese mail. Si es tu primera vez, inscribite primero.');
@@ -861,8 +861,18 @@ function secreto_() {
 }
 
 // ======== FAMILIAS: MI CUENTA ========
+// Una familia puede tener más de un mail con acceso (p. ej. padres separados): el principal + los de "emailsExtra".
+function emailsFam_(f) {
+  return [f.email].concat(String(f.emailsExtra || '').split(/[\s,;]+/)).map(normEmail_).filter(Boolean);
+}
+function famPorEmail_(email) {
+  email = normEmail_(email);
+  if (!email) return null;
+  const fams = filas_('Familias');
+  return fams.filter(f => normEmail_(f.email) === email)[0] || fams.filter(f => emailsFam_(f).indexOf(email) >= 0)[0] || null;
+}
 function familiaDe_(sesion) {
-  const fam = filas_('Familias').filter(f => normEmail_(f.email) === sesion.e)[0];
+  const fam = famPorEmail_(sesion.e);
   if (!fam) throw new Error('No encontramos tu familia.');
   return fam;
 }
@@ -884,7 +894,7 @@ function accMiCuenta_(d, sesion) {
     .map(cronoPublico_);
   const pagos = filas_('Pagos').filter(p => p.familiaId === fam.id).map(p => ({ fecha: iso_(p.fecha), chico: p.chico, monto: Number(p.monto), medio: p.medio }));
   return {
-    familia: { adulto: fam.adulto, email: fam.email, whatsapp: fam.whatsapp, autorizadosRetiro: fam.autorizadosRetiro, emergenciaNombre: fam.emergenciaNombre, emergenciaTel: fam.emergenciaTel },
+    familia: { adulto: fam.adulto, email: fam.email, emailsExtra: emailsFam_(fam).slice(1), esPrincipal: normEmail_(fam.email) === sesion.e, whatsapp: fam.whatsapp, autorizadosRetiro: fam.autorizadosRetiro, emergenciaNombre: fam.emergenciaNombre, emergenciaTel: fam.emergenciaTel },
     chicos: chicos.map(c => ({ id: c.id, nombre: c.nombre, nacimiento: iso_(c.nacimiento), sede: c.sede, grupo: c.grupo, obraSocial: c.obraSocial,
       alergias: c.alergias, medicacion: c.medicacion, condiciones: c.condiciones, sabeNadar: c.sabeNadar, autorizaFotos: c.autorizaFotos,
       apto: c.aptoFisico || '', aptoArchivo: !!c.aptoArchivo })),
@@ -923,6 +933,17 @@ function accGuardarChicoFamilia_(d, sesion) {
   if (d.autorizaFotos !== undefined) patch.autorizaFotos = d.autorizaFotos === 'No' ? 'No' : 'Sí';
   actualizar_('Chicos', c._fila, patch);
   if (d.autorizadosRetiro !== undefined) actualizar_('Familias', fam._fila, { autorizadosRetiro: limpio_(d.autorizadosRetiro) });
+  if (d.emailsExtra !== undefined) {
+    if (normEmail_(fam.email) !== sesion.e) throw new Error('Los mails con acceso los cambia quien hizo la inscripción.');
+    const extras = String(d.emailsExtra).split(/[\s,;]+/).map(normEmail_).filter(Boolean)
+      .filter((e, i, a) => a.indexOf(e) === i && e !== normEmail_(fam.email));
+    extras.forEach(e => {
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new Error('Revisá el mail: ' + e);
+      const otra = famPorEmail_(e);
+      if (otra && otra.id !== fam.id) throw new Error(e + ' ya tiene su propia cuenta. Escribinos y lo unimos.');
+    });
+    actualizar_('Familias', fam._fila, { emailsExtra: extras.join(', ') });
+  }
   return { ok: true };
 }
 

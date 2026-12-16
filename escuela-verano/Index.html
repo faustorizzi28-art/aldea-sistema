@@ -1032,6 +1032,10 @@ function cDatos() {
   return `<div class="card"><h3>${esc(f.adulto)}</h3><p class="muted chico">${esc(f.email)} · ${esc(f.whatsapp)}<br>Emergencia: ${esc(f.emergenciaNombre)} ${esc(f.emergenciaTel)}</p>
     <label>Autorizados a retirar</label><textarea id="dAut">${esc(f.autorizadosRetiro || '')}</textarea>
     <button class="btn sm" style="margin-top:10px" onclick="conBoton(this, async()=>{await api('guardarChico',{id:'${C.chicos[0] ? C.chicos[0].id : ''}',autorizadosRetiro:val('dAut')},'familia');toast('Guardado ✓')})">Guardar</button></div>
+  <div class="card"><h3>Otros mails con acceso</h3><p class="muted chico">Para que otro adulto (por ejemplo, el papá o la mamá) entre a esta misma cuenta con su propio mail. Ve todo: asistencia, pagos e inscripciones.</p>
+    ${f.esPrincipal ? `<label>Mails (separados por coma)</label><input type="text" id="dMails" inputmode="email" value="${esc((f.emailsExtra || []).join(', '))}" placeholder="otro@mail.com">
+    <button class="btn sm" style="margin-top:10px" onclick="conBoton(this, async()=>{await api('guardarChico',{id:'${C.chicos[0] ? C.chicos[0].id : ''}',emailsExtra:val('dMails')},'familia');toast('Listo ✓ Ya pueden entrar con ese mail')})">Guardar</button>`
+    : `<p class="chico">${esc([f.email].concat(f.emailsExtra || []).join(' · '))}</p><p class="muted chico">Los cambia quien hizo la inscripción.</p>`}</div>
   ${C.chicos.map(c => `<div class="card"><h3>${esc(c.nombre)}</h3><p class="muted chico">${fLarga(c.nacimiento)} · ${esc(nGrupo(c.grupo))}</p>
     <label>Obra social</label><input type="text" id="d${c.id}_obraSocial" value="${esc(c.obraSocial)}">
     <label>Alergias</label><input type="text" id="d${c.id}_alergias" value="${esc(c.alergias)}">
