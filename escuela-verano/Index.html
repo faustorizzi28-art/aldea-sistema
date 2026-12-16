@@ -1857,7 +1857,10 @@ function formPagoProfe(id) {
 }
 function verTurnos(id) {
   const p = A.profes.find(x => x.id === id);
-  modal(`<h3>${esc(p.nombre)} · ${esc(p.liq.nombrePeriodo)}</h3>${p.liq.turnos.map(t => `<div class="lista-item"><b class="crece">${fLarga(t.dia)}</b><span class="muted chico">${esc(nomSede(t.sede))} · ${t.entrada} a ${t.salida}${t.horario ? ' · horario ' + esc(t.horario) : ''}${t.sinHorario ? ' · sin horario cargado' : ''}${t.marcadas && t.marcadas - t.horas > 0.01 ? ' · marcó ' + String(Math.round(t.marcadas * 100) / 100).replace('.', ',') + ' h' : ''}</span><b>${String(Math.round(t.horas * 100) / 100).replace('.', ',')} h</b></div>`).join('') || '<p class="muted">Sin turnos.</p>'}`);
+  modal(`<h3>${esc(p.nombre)} · ${esc(p.liq.nombrePeriodo)}</h3>${p.liq.turnos.map(t => `<div class="lista-item"><b class="crece">${fLarga(t.dia)}</b><span class="muted chico">${esc(nomSede(t.sede))} · ${t.entrada} a ${t.salida}${t.horario ? ' · horario ' + esc(t.horario) : ''}${t.sinHorario ? ' · sin horario cargado' : ''}${t.marcadas && t.marcadas - t.horas > 0.01 ? ' · marcó ' + String(Math.round(t.marcadas * 100) / 100).replace('.', ',') + ' h' : ''}${t.aprobado ? ' · ✅ ' + esc(t.aprobado) : ''}</span><b>${String(Math.round(t.horas * 100) / 100).replace('.', ',')} h</b>${t.aprobado ? `<button class="btn xs claro" onclick="aprobarHoras(this,'${id}','${t.dia}',true)">Quitar</button>` : t.marcadas && t.marcadas - t.horas > 0.01 ? `<button class="btn xs" onclick="aprobarHoras(this,'${id}','${t.dia}')">Pagar todo</button>` : ''}</div>`).join('') || '<p class="muted">Sin turnos.</p>'}<p class="muted chico">Se pagan las horas dentro de su horario. Si un día cubrió a alguien o se quedó porque se lo pediste, tocá <b>Pagar todo</b>.</p>`);
+}
+function aprobarHoras(btn, id, dia, quitar) {
+  conBoton(btn, async () => { await api('aprobarHoras', { personaId: id, dia, quitar: !!quitar, nota: quitar ? '' : 'Pagar todo' }, 'admin'); toast(quitar ? 'Listo, vuelve a su horario' : 'Listo ✓ Se paga todo lo marcado'); cerrarModal(); await adminCargar('profes'); verTurnos(id); });
 }
 function formMarcaje(id) {
   const p = A.profes.find(x => x.id === id);

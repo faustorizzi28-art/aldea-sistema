@@ -191,6 +191,7 @@ const HOJAS = {
   Eventos:       ['id', 'creado', 'sede', 'nombre', 'emoji', 'fecha', 'desde', 'hasta', 'lugar', 'descripcion', 'precioChico', 'conAdultos', 'precioAdulto', 'cupo', 'grupos', 'cierre', 'estado'],
   Profes:        ['id', 'nombre', 'email', 'whatsapp', 'sede', 'grupos', 'formaPago', 'valor', 'activo', 'notas', 'creado', 'rol'],
   Turnos:        ['id', 'sede', 'personaId', 'nombre', 'dias', 'desde', 'hasta', 'tarea'],
+  HorasAprobadas: ['id', 'personaId', 'nombre', 'dia', 'quien', 'nota'],
   AvisosFamilia: ['id', 'creado', 'fecha', 'sede', 'grupo', 'chicoId', 'chico', 'familiaId', 'tipo', 'detalle', 'estado'],
   Marcajes:      ['id', 'profeId', 'nombre', 'sede', 'tipo', 'fechaHora', 'lat', 'lng', 'distancia', 'precision', 'origen'],
   Asistencia:    ['id', 'fecha', 'sede', 'grupo', 'chicoId', 'chico', 'estado', 'horaLlegada', 'retiradoPor', 'horaRetiro', 'nota', 'profe', 'actualizado'],
@@ -210,7 +211,7 @@ const COLS_TEXTO = {
   Familias: ['dni', 'whatsapp', 'emergenciaTel'], Chicos: ['nacimiento', 'dni'], Profes: ['whatsapp'],
   Inscripciones: ['dias', 'fechaInicio', 'fechaFin'], Asistencia: ['fecha', 'horaLlegada', 'horaRetiro'],
   Publicaciones: ['fecha'], Tematicas: ['semana'], Cronograma: ['semana', 'hora'], Config: ['valor'],
-  Turnos: ['dias', 'desde', 'hasta'], AvisosFamilia: ['fecha'], Eventos: ['fecha', 'desde', 'hasta', 'cierre']
+  Turnos: ['dias', 'desde', 'hasta'], HorasAprobadas: ['dia'], AvisosFamilia: ['fecha'], Eventos: ['fecha', 'desde', 'hasta', 'cierre']
 };
 const ESTADOS = ['Pendiente', 'Señada', 'Pagada', 'Cancelada'];
 const FORMAS_PAGO = { quincena: 'Fijo por quincena', dia: 'Por día (se pagan los feriados)', hora: 'Por hora' };
@@ -351,6 +352,7 @@ const ACCIONES = {
   guardarTurnoAdmin: ['admin', accGuardarTurno_],
   borrarTurnoAdmin: ['admin', (d, s) => borrarFila_('Turnos', d.id, s)],
   pagarProfe:      ['admin', accPagarProfe_],
+  aprobarHoras:    ['admin', accAprobarHoras_],
   marcajeManual:   ['admin', accMarcajeManual_],
   guardarTematica: ['admin', accGuardarTematica_],
   borrarTematica:  ['admin', (d, s) => borrarFila_('Tematicas', d.id, s)],
@@ -1114,7 +1116,10 @@ function diasHabiles_(desde, hasta, sedes) {
 function recortarAlHorario_(personaId, ts) {
   const min = h => { const x = String(h || '').split(':').map(Number); return x.length === 2 && !isNaN(x[0]) && !isNaN(x[1]) ? x[0] * 60 + x[1] : null; };
   const todos = filas_('Turnos').filter(t => t.personaId === personaId);
+  const aprobados = {};
+  filas_('HorasAprobadas').filter(x => x.personaId === personaId).forEach(x => { aprobados[iso_(x.dia)] = x.nota || 'Aprobado'; });
   return ts.map(t => {
+    if (aprobados[t.dia]) return Object.assign({}, t, { marcadas: t.horas, aprobado: aprobados[t.dia] });
     const dia = diaSemana_(t.dia);
     const ventanas = todos.filter(x => String(x.dias || '').split(',').indexOf(dia) >= 0)
       .map(x => [min(horaTxt_(x.desde)), min(horaTxt_(x.hasta))]).filter(v => v[0] !== null && v[1] !== null && v[1] > v[0]);
@@ -1128,6 +1133,17 @@ function recortarAlHorario_(personaId, ts) {
     return Object.assign({}, t, { horas: Math.min(t.horas, dentro), marcadas: t.horas,
       horario: unidas.map(v => [v[0], v[1]].map(m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')).join('–')).join(', ') });
   });
+}
+
+/** Dirección aprueba pagar todo lo marcado un día (cubrió a alguien, se quedó por un pedido). */
+function accAprobarHoras_(d, sesion) {
+  const p = filas_('Profes').filter(x => x.id === d.personaId)[0];
+  if (!p) throw new Error('No encuentro a esa persona.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.dia || '')) throw new Error('Falta el día.');
+  const ex = filas_('HorasAprobadas').filter(x => x.personaId === p.id && iso_(x.dia) === d.dia)[0];
+  if (d.quitar) { if (ex) hoja_('HorasAprobadas').deleteRow(ex._fila); return { ok: true }; }
+  if (!ex) agregar_('HorasAprobadas', { id: uid_(), personaId: p.id, nombre: p.nombre, dia: d.dia, quien: sesion.quien || 'Dirección', nota: limpio_(d.nota) || 'Aprobado' });
+  return { ok: true };
 }
 
 function liquidarProfe_(p, clave, marcProfe) {
