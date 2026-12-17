@@ -1,0 +1,22 @@
+{
+  "inicio": "rafaga",
+  "pregunta": "¿Qué hicieron|hoy?",
+  "rafaga": ["dia4/pulgares.jpg", "dia4/duelo2.jpg", "dia4/merienda.jpg", "dia4/pelotitas.jpg", "dia4/tunel.jpg", "dia4/selfie-cancha.jpg", "dia4/saludo-pileta.jpg", "dia4/corren.jpg", "dia4/carita.jpg"],
+  "ceja": "DÍA 4",
+  "titulo": "Escuela de Verano|Aldea de Valle",
+  "fecha": "Jueves 17/12",
+  "portada": "dia4/pulgares.jpg",
+  "porToma": 1.4,
+  "momentos": [
+    { "etiqueta": "En la cancha ⚽", "tomas": ["dia4/futbol1.mp4", "dia4/aros-cancha.jpg", "dia4/futbol2.mp4"] },
+    { "etiqueta": "¡A la pileta! 🏊", "tomas": ["dia4/pileta-tobogan.jpg", "dia4/pelotitas.jpg", "dia4/saludo-pileta.jpg", "dia4/pulgares.jpg"] },
+    { "etiqueta": "Merienda con amigos 🍪", "tomas": ["dia4/merienda.jpg"] },
+    { "etiqueta": "Arte 🎨", "tomas": ["dia4/dibujo.jpg"] },
+    { "etiqueta": "Los más chiquitos 🐣", "tomas": ["dia4/tunel.jpg", "dia4/corren.jpg"] },
+    { "etiqueta": "Duelo de samuráis 🥷", "tomas": ["dia4/duelo1.jpg", "dia4/duelo2.jpg"] },
+    { "etiqueta": "Inventamos de todo 💡", "tomas": ["dia4/carita.jpg", "dia4/peluches.jpg", "dia4/estrella.jpg"] }
+  ],
+  "cierre": "¡MAÑANA|ES VIERNES!",
+  "firma": "Escuela de Verano|Aldea de Valle",
+  "remate": "Cerramos la semana a lo grande 🙌"
+}

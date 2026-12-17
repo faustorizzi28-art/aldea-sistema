@@ -19,13 +19,20 @@ export type GuionJornada = {
   remate?: string;
   musica?: string | null;
   porToma?: number; // segundos por toma (por defecto 1.5)
+  // Arranque alternativo: "rafaga" = pregunta + fotos a toda velocidad + el día que cae de golpe.
+  inicio?: "clasico" | "rafaga";
+  pregunta?: string; // "¿Qué hicieron|hoy?" (| = salto)
+  rafaga?: string[]; // tomas para la ráfaga (6 a 10)
 };
 
 const C = { azul: "#1E7BC8", marino: "#16306A", amarillo: "#F2CA11", blanco: "#FFFFFF" };
 const T_INTRO = 2.4, T_FINAL = 3.4;
 const cuadrosToma = (g: GuionJornada) => Math.round((g.porToma ?? 1.5) * FPS);
+const CUADROS_RAFAGA = 5, PREG = 24, GOLPE = 40;
+const cuadrosIntro = (g: GuionJornada) =>
+  g.inicio === "rafaga" ? PREG + (g.rafaga?.length ?? 0) * CUADROS_RAFAGA + GOLPE : Math.round(T_INTRO * FPS);
 export const duracionJornada = (g: GuionJornada) =>
-  Math.round((T_INTRO + T_FINAL) * FPS) + g.momentos.reduce((t, m) => t + m.tomas.length, 0) * cuadrosToma(g);
+  cuadrosIntro(g) + Math.round(T_FINAL * FPS) + g.momentos.reduce((t, m) => t + m.tomas.length, 0) * cuadrosToma(g);
 
 if (typeof document !== "undefined") {
   const h = delayRender("fuentes-jornada");
@@ -95,6 +102,47 @@ const Intro: React.FC<{ g: GuionJornada }> = ({ g }) => {
   );
 };
 
+// Arranque "rafaga": pregunta sobre fondo azul, fotos que pasan a toda velocidad
+// (la pregunta queda arriba) y al final el día cae como un sello con sacudón.
+const IntroRafaga: React.FC<{ g: GuionJornada }> = ({ g }) => {
+  const frame = useCurrentFrame(); const { fps } = useVideoConfig();
+  const fotos = g.rafaga ?? [];
+  const finRafaga = PREG + fotos.length * CUADROS_RAFAGA;
+  const sp = spring({ frame, fps, config: { damping: 9, stiffness: 220 } });
+  const idx = Math.min(fotos.length - 1, Math.floor((frame - PREG) / CUADROS_RAFAGA));
+  const fg = frame - finRafaga;
+  const sg = spring({ frame: fg, fps, config: { damping: 7, stiffness: 260 } });
+  const sacudon = fg >= 0 && fg < 10 ? Math.sin(fg * 2.6) * (10 - fg) * 3 : 0;
+  const sf = spring({ frame: fg - 10, fps, config: { damping: 12 } });
+  return (
+    <AbsoluteFill style={{ background: C.marino, transform: `translate(${sacudon}px, ${sacudon * 0.6}px)` }}>
+      {frame >= PREG && fotos.length ? (
+        <AbsoluteFill>
+          <Img src={staticFile(`clips/${fotos[Math.max(0, idx)]}`)} style={{ width: "100%", height: "100%", objectFit: "cover",
+            transform: `scale(${1.08 + ((frame - PREG) % CUADROS_RAFAGA) * 0.015}) rotate(${idx % 2 ? 1.5 : -1.5}deg)` }} />
+          <AbsoluteFill style={{ background: "white", opacity: interpolate((frame - PREG) % CUADROS_RAFAGA, [0, 2], [0.35, 0], { extrapolateRight: "clamp" }) }} />
+          <AbsoluteFill style={{ background: C.marino, opacity: fg >= 0 ? 0.6 : 0.15 }} />
+        </AbsoluteFill>
+      ) : null}
+      <AbsoluteFill style={{ justifyContent: fg >= 0 ? "flex-start" : "center", alignItems: "center", textAlign: "center", paddingTop: fg >= 0 ? 230 : 0 }}>
+        <div style={{ ...LIL, fontSize: fg >= 0 ? 90 : 150, lineHeight: 1.02, color: C.blanco, transform: `scale(${interpolate(sp, [0, 1], [0.2, 1])}) rotate(-3deg)`, ...borde(9) }}>
+          {lineas(g.pregunta ?? "¿Qué hicieron|hoy?")}
+        </div>
+      </AbsoluteFill>
+      {fg >= 0 ? (
+        <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", textAlign: "center", paddingTop: 220 }}>
+          <div style={{ fontFamily: "ArchivoBlack9, sans-serif", fontWeight: 900, fontSize: 250, color: C.amarillo, lineHeight: 1,
+            transform: `scale(${interpolate(sg, [0, 1], [3.2, 1])}) rotate(-6deg)`, opacity: Math.min(1, sg * 1.5), ...borde(11) }}>
+            {g.ceja}
+          </div>
+          <div style={{ ...LIL, fontSize: 56, color: C.blanco, marginTop: 34, opacity: sf, transform: `translateY(${interpolate(sf, [0, 1], [60, 0])}px)`,
+            background: C.azul, padding: "8px 34px 12px", borderRadius: 999 }}>{g.fecha}</div>
+        </AbsoluteFill>
+      ) : null}
+    </AbsoluteFill>
+  );
+};
+
 const Final: React.FC<{ g: GuionJornada }> = ({ g }) => {
   const frame = useCurrentFrame(); const { fps } = useVideoConfig();
   const s1 = spring({ frame, fps, config: { damping: 9, stiffness: 170 } });
@@ -120,7 +168,7 @@ const Final: React.FC<{ g: GuionJornada }> = ({ g }) => {
 
 export const Jornada: React.FC<GuionJornada> = (g) => {
   const ct = cuadrosToma(g);
-  const intro = Math.round(T_INTRO * FPS);
+  const intro = cuadrosIntro(g);
   const total = duracionJornada(g);
   let t = intro, k = 0;
   const bloques: React.ReactNode[] = [];
@@ -135,7 +183,7 @@ export const Jornada: React.FC<GuionJornada> = (g) => {
   const musica = g.musica === undefined ? "ritmo-entreno.mp3" : g.musica;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      <Sequence durationInFrames={intro}><Intro g={g} /></Sequence>
+      <Sequence durationInFrames={intro}>{g.inicio === "rafaga" ? <IntroRafaga g={g} /> : <Intro g={g} />}</Sequence>
       {bloques}
       <Sequence from={t}><Final g={g} /></Sequence>
       {musica ? (
