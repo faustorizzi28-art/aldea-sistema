@@ -73,7 +73,7 @@ const CONFIG = {
   reglamento: [
     { n: 1, titulo: 'Datos generales', destacado: 'De lunes a viernes, del 14/12/2026 al 19/02/2027, para chicos y chicas de 2 a 13 años.', items: [
       'Opcionales: pre-hora de 8 a 9 h y post-hora de 13 a 14 h.', 'No hay actividad los feriados: 25/12, 1/1 y Carnaval (8 y 9/2).',
-      'Los 24 y 31 de diciembre la salida es hasta las 14 h.', 'Grupos por edad, cada uno con sus profes.', 'Sala de 2 y 3 años con seños de jardín: solo de mañana, de 9 a 12 h, mismo valor que el turno mañana. Si todavía está dejando los pañales, lo acompañamos: mandá pañales y una muda de ropa.'] },
+      'Los 24 y 31 de diciembre la salida es hasta las 14 h.', 'Grupos por edad, cada uno con sus profes.', 'Sala de 2 y 3 años con seños de jardín: solo de mañana, de 9 a 12 h, mismo valor que el turno mañana ($100.000 la semana). Post-hora opcional de 12 a 13 h: $25.000 por semana. Si todavía está dejando los pañales, lo acompañamos: mandá pañales y una muda de ropa.'] },
     { n: 2, titulo: 'Inscripción y reserva', destacado: 'El lugar queda reservado con el formulario completo, la inscripción y la seña del 50%.', items: [
       'Completá el formulario de inscripción: uno por cada chico.', 'Pagá la inscripción: $35.000 pagando la seña hasta el 30/11 y $50.000 desde el 1/12. Se paga una vez por temporada.',
       'Pagá la seña del 50% del paquete elegido.', 'Aboná el saldo antes de empezar la primera semana reservada.',
@@ -131,7 +131,7 @@ const CONFIG = {
       actividades: ['Natación y pileta', 'Karate', 'Patín', 'Gimnasia', 'Fútbol', 'Arte', 'Música', 'Naturaleza'],
       destacado: ['Viernes', 'Día temático con show de GLORIN'],
       ficha: [
-        ['Edades', 'De 2 a 13 años, grupos por edad. Sala de 2 y 3 con seños de jardín, de 9 a 12 h'],
+        ['Edades', 'De 2 a 13 años, grupos por edad. Sala de 2 y 3 con seños de jardín, de 9 a 12 h (post-hora opcional hasta las 13 h)'],
         ['Horarios', 'Mañana 9 a 13 h · Tarde 13:30 a 17 h · Completa 9 a 17 h · Pack 8 a 14 h'],
         ['Opcionales', 'Pre-hora 8 a 9 h · Post-hora 13 a 14 h · Almuerzo $10.000/día (jornada completa y pack 8 a 14)'],
         ['Comidas', 'Desayuno y merienda: los traen o los compran en Aldea · Almuerzo $10.000 por día'],
@@ -169,7 +169,8 @@ const CONFIG = {
         ],
         extras: [
           { id: 'prehora',  nombre: 'Pre-hora (8 a 9 h)',   precioSemana: 25000, precioDia: 5000, turnos: ['manana', 'completa'], detalle: '$25.000 por semana' },
-          { id: 'posthora', nombre: 'Post-hora (13 a 14 h)', precioSemana: 25000, precioDia: 5000, turnos: ['manana'], detalle: '$25.000 por semana' },
+          { id: 'posthora', nombre: 'Post-hora (13 a 14 h)', precioSemana: 25000, precioDia: 5000, turnos: ['manana'], detalle: '$25.000 por semana · no para la Sala de 2 y 3' },
+          { id: 'posthora23', nombre: 'Post-hora Sala de 2 y 3 (12 a 13 h)', precioSemana: 25000, precioDia: 5000, turnos: ['manana'], soloSala23: true, detalle: '$25.000 por semana · solo Sala de 2 y 3' },
           { id: 'almuerzo', nombre: 'Almuerzo', precioDia: 10000, turnos: ['completa', 'pack'], detalle: '$10.000 por día · jornada completa y pack 8 a 14. Menú: lun fideos con crema · mar milanesitas con puré · mié nuggets con arroz · jue tiritas de pollo con tortilla de papa · vie bondiola con tortilla de verduras' }
         ],
         descuentoHermanos: [0, 20, 30],   // % por hijo: el 2.º 20%, del 3.º en adelante 30%
@@ -604,12 +605,15 @@ function accInscribir_(d) {
   } finally { lock.releaseLock(); }
 }
 
-/** Sala de 2 y 3: solo turno mañana (9 a 12 h), sin pre-hora ni post-hora. Mismo valor que el turno mañana. */
+/** Sala de 2 y 3: solo turno mañana (9 a 12 h). Único opcional: post-hora de 12 a 13 h. Mismo valor que el turno mañana. */
 function chequearSala23_(chicos, plan, sede) {
+  const ex = plan.extras || [];
   chicos.forEach(c => {
-    if (!c.nacimiento || edadEn_(iso_(c.nacimiento), sede.inicio) > 3) return;
-    if (plan.turno !== 'manana' || (plan.extras || []).length)
-      throw new Error('La Sala de 2 y 3 es solo de mañana, de 9 a 12 h, sin pre-hora ni post-hora. Para ' + c.nombre + ' elegí el turno Mañana sin opcionales. Si un hermano va en otro horario, inscribilo aparte con el mismo mail (el descuento de hermanos se mantiene).');
+    const sala = !!c.nacimiento && edadEn_(iso_(c.nacimiento), sede.inicio) <= 3;
+    if (sala && (plan.turno !== 'manana' || ex.some(e => e !== 'posthora23')))
+      throw new Error('La Sala de 2 y 3 es solo de mañana, de 9 a 12 h. El único opcional es la post-hora de 12 a 13 h. Para ' + c.nombre + ' elegí el turno Mañana y, si querés, esa post-hora. Si un hermano va en otro horario u otros opcionales, inscribilo aparte con el mismo mail (el descuento de hermanos se mantiene).');
+    if (!sala && ex.indexOf('posthora23') >= 0)
+      throw new Error('La post-hora de 12 a 13 h es solo para la Sala de 2 y 3. Para ' + c.nombre + ' elegí la post-hora de 13 a 14 h.');
   });
 }
 function validarChico_(c, sede) {
@@ -2202,7 +2206,9 @@ function salidaDe_(i, fecha) {
   const P = CONFIG.sedes[i.sede].precios;
   const t = P.turnos.filter(x => x.nombre === i.turno || x.id === i.turno)[0] || P.turnos[0];
   let fin = t.fin || '17:00';
-  if (t.id === 'manana' && /post-hora/i.test(String(i.extras || ''))) fin = '14:00';
+  const ex = String(i.extras || '');
+  if (i.grupo === 'sala23' && t.id === 'manana') fin = /post-hora/i.test(ex) ? '13:00' : '12:00';
+  else if (t.id === 'manana' && /post-hora/i.test(ex)) fin = '14:00';
   const temprana = (CONFIG.salidaTemprana || {})[fecha];
   return temprana && temprana < fin ? temprana : fin;
 }
