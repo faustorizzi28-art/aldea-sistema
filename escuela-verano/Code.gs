@@ -218,8 +218,8 @@ const FORMAS_PAGO = { quincena: 'Fijo por quincena', dia: 'Por día (se pagan lo
 const DIAS_SEM = ['lun', 'mar', 'mie', 'jue', 'vie'];
 // Equipo: todos entran con su mail a ?p=profes. Lo que ve cada uno depende de su rol.
 const ROLES = {
-  profe:       { nombre: 'Profe',          emoji: '🧑‍🏫', permisos: ['asistencia', 'fotos'] },
-  auxiliar:    { nombre: 'Auxiliar de área', emoji: '🙋', permisos: ['asistencia', 'fotos'] },
+  profe:       { nombre: 'Profe',          emoji: '🧑‍🏫', permisos: ['asistencia', 'asistenciaTodos', 'fotos'] },
+  auxiliar:    { nombre: 'Auxiliar de área', emoji: '🙋', permisos: ['asistencia', 'asistenciaTodos', 'fotos'] },
   guardavidas: { nombre: 'Guardavidas',    emoji: '🛟', permisos: ['pileta'] },
   coordinador: { nombre: 'Coordinador/a',  emoji: '📋', permisos: ['asistencia', 'asistenciaTodos', 'fotos', 'aprobarFotos', 'equipo', 'cronograma', 'grupos', 'salud', 'pileta'] },
   administrativo: { nombre: 'Administrativo/a', emoji: '🗂️', permisos: ['asistencia', 'asistenciaTodos', 'fotos', 'aprobarFotos', 'equipo', 'cronograma', 'grupos', 'salud', 'pileta', 'plata'], panel: 'administrativo' },

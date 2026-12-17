@@ -1168,7 +1168,7 @@ function marcar(btn) {
 }
 let AS = { sede: '', fecha: '', grupo: 'todos', cambios: {} };
 function pAsis() {
-  if (!AS.sede) { AS.sede = PR.profe.sedes[0]; AS.fecha = PR.hoy; AS.grupo = puede('asistenciaTodos') ? 'todos' : (PR.profe.grupos.length === 1 ? PR.profe.grupos[0] : 'todos'); }
+  if (!AS.sede) { AS.sede = PR.profe.sedes[0]; AS.fecha = PR.hoy; AS.grupo = 'todos'; }
   const gruposOk = puede('asistenciaTodos') || !PR.profe.grupos.length ? gruposDe(AS.sede) : PUB.grupos.filter(g => PR.profe.grupos.includes(g.id));
   $('#prCuerpo').innerHTML = `
     ${PR.profe.sedes.length > 1 ? `<label>Sede</label><div class="seg">${PR.profe.sedes.map(s => `<button class="${s === AS.sede ? 'on' : ''}" onclick="AS.sede='${s}';AS.cambios={};pAsis()">${esc(sede(s).nombre)}</button>`).join('')}</div>` : ''}
