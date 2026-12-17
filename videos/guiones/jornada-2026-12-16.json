@@ -1,0 +1,18 @@
+{
+  "ceja": "DÍA 3",
+  "titulo": "Escuela de Verano|Aldea de Valle",
+  "fecha": "Miércoles 16/12",
+  "portada": "dia3/saludo.jpg",
+  "porToma": 1.5,
+  "momentos": [
+    { "etiqueta": "Saludo de equipo 🤝", "tomas": ["dia3/saludo.jpg", "dia3/palmas.jpg"] },
+    { "etiqueta": "Fútbol ⚽", "tomas": ["dia3/futbol1.mp4", "dia3/futbol2.mp4"] },
+    { "etiqueta": "¡A la pileta! 🏊", "tomas": ["dia3/pileta1.jpg", "dia3/pileta2.jpg", "dia3/pileta3.jpg"] },
+    { "etiqueta": "Circuito en el salón 🤸", "tomas": ["dia3/salon.jpg", "dia3/tunel.jpg", "dia3/soga.jpg"] },
+    { "etiqueta": "Hora del cuento 📖", "tomas": ["dia3/cuento.jpg"] },
+    { "etiqueta": "Arte y juegos 🎨", "tomas": ["dia3/dibujo.jpg", "dia3/conos.jpg", "dia3/alegria.jpg"] }
+  ],
+  "cierre": "¡MITAD DE|SEMANA!",
+  "firma": "Escuela de Verano|Aldea de Valle",
+  "remate": "Mañana, más 🙌"
+}
