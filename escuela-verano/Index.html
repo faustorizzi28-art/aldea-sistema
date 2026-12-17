@@ -1399,10 +1399,64 @@ function vAdmin(tab) {
   if (!tabs.some(t => t[0] === tab)) tab = aTab = 'inicio';
   pintar(`<header class="top">${A.sede !== 'todas' ? logoSede(A.sede) : ''}<div class="marca">${A.sede !== 'todas' ? '' : '☀️ '}${({ administrativo: 'Administración', contador: 'Contaduría' })[NIV()] || 'Admin'} <small>${A.sede === 'todas' ? 'las dos sedes' : esc(sede(A.sede).nombre)}</small></div>
     ${A.sesionSede === 'todas' ? `<select onchange="aSede=this.value;adminCargar()"><option value="todas">Todas</option>${PUB.sedes.map(s => `<option value="${s.id}" ${s.id === A.sede ? 'selected' : ''}>${esc(s.nombre)}</option>`).join('')}</select>` : ''}
-    ${PUB.ia ? `<button onclick="abrirIA('admin')" title="Asistente">🤖</button>` : ''}<button onclick="adminCargar()">↻</button>${NIV() !== 'dueno' ? `<button onclick="salir('admin')">Salir</button>` : ''}</header>
+    ${PUB.ia ? `<button onclick="abrirIA('admin')" title="Asistente">🤖</button>` : ''}${NIV() !== 'contador' ? `<button onclick="abrirPresu()">🧮 Presupuesto</button>` : ''}<button onclick="adminCargar()">↻</button>${NIV() !== 'dueno' ? `<button onclick="salir('admin')">Salir</button>` : ''}</header>
   <div class="wrap"><div class="tabs">${tabs.map(t => `<button class="${t[0] === tab ? 'on' : ''}" onclick="vAdmin('${t[0]}')">${t[1]}</button>`).join('')}</div><div id="adCuerpo"></div></div>`);
   if (NIV() === 'contador') return ({ inicio: aNumeros, cobros: aCobros, profes: aSueldos })[tab]();
   ({ inicio: aInicio, insc: aInsc, cobros: aCobros, eventos: aEventos, profes: aProfes, contenido: aContenido, mails: aMails, ajustes: aAjustes })[tab]();
+}
+/* ---- Presupuesto rápido para responderle a una familia ---- */
+const PRESU = { sede: '', cant: 1, turno: '', semanas: [], dias: [], extras: [], yaInscriptos: false };
+const PRESU_DSEM = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+function abrirPresu() {
+  const S = PUB.sedes;
+  if (!PRESU.sede || !S.find(x => x.id === PRESU.sede)) PRESU.sede = (A.sede && A.sede !== 'todas') ? A.sede : S[0].id;
+  const sd = sede(PRESU.sede);
+  if (!sd.precios.turnos.find(t => t.id === PRESU.turno)) PRESU.turno = sd.precios.turnos[0].id;
+  const hoy = PUB.hoy;
+  const semanas = sd.semanas.filter(w => w.hasta >= hoy);
+  const semHtml = semanas.map(w => {
+    const entera = w.dias[0] >= hoy;
+    return `<div style="border-bottom:1px solid var(--borde, #eee);padding:6px 0">
+      <label class="opcion" style="margin:0"><input type="checkbox" ${entera ? '' : 'disabled'} ${PRESU.semanas.includes(w.id) ? 'checked' : ''} onchange="presuSemana('${w.id}',this.checked)"><span><b>Semana ${fCorta(w.desde)} al ${fCorta(w.hasta)}</b> <small class="muted">${entera ? 'entera' : 'ya empezó: elegí días'}</small></span></label>
+      <div class="fila" style="gap:4px;flex-wrap:wrap;margin:4px 0 0 28px">${w.dias.filter(d => d >= hoy).map(d => `<label class="chip" style="cursor:pointer"><input type="checkbox" ${PRESU.semanas.includes(w.id) ? 'disabled' : ''} ${PRESU.dias.includes(d) ? 'checked' : ''} onchange="presuDia('${d}',this.checked)"> ${PRESU_DSEM[new Date(d + 'T12:00').getDay()]} ${fCorta(d)}</label>`).join('')}</div></div>`;
+  }).join('');
+  const tAct = sd.precios.turnos.find(t => t.id === PRESU.turno);
+  const extras = sd.precios.extras.filter(e => !e.turnos || e.turnos.includes(PRESU.turno));
+  modal(`<h3>🧮 Presupuesto</h3><p class="muted chico">Armá lo que pregunta la familia y copiá el mensaje para mandarle por WhatsApp. No inscribe a nadie.</p>
+    ${S.length > 1 ? `<label>Sede</label><select onchange="PRESU.sede=this.value;PRESU.semanas=[];PRESU.dias=[];abrirPresu()">${S.map(x => `<option value="${x.id}" ${x.id === PRESU.sede ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select>` : ''}
+    <div class="grid2"><div><label>¿Cuántos chicos?</label><select onchange="PRESU.cant=Number(this.value);presuCalc()">${[1, 2, 3, 4, 5].map(n => `<option ${n === PRESU.cant ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    <div><label>Horario</label><select onchange="PRESU.turno=this.value;PRESU.extras=[];abrirPresu()">${sd.precios.turnos.map(t => `<option value="${t.id}" ${t.id === PRESU.turno ? 'selected' : ''}>${esc(t.nombre)} · ${esc(t.horario || '')}</option>`).join('')}</select></div></div>
+    <label class="opcion"><input type="checkbox" ${PRESU.yaInscriptos ? 'checked' : ''} onchange="PRESU.yaInscriptos=this.checked;presuCalc()"><span>Ya pagaron la inscripción (no la sumo)</span></label>
+    <label>Semanas o días</label><div style="max-height:260px;overflow:auto">${semHtml || '<p class="muted">No quedan semanas.</p>'}</div>
+    ${extras.length ? `<label>Opcionales</label>${extras.map(e => `<label class="opcion" style="margin:4px 0"><input type="checkbox" ${PRESU.extras.includes(e.id) ? 'checked' : ''} onchange="presuExtra('${e.id}',this.checked)"><span>${esc(e.nombre)} <small class="muted">${e.precioSemana ? pesos(e.precioSemana) + '/semana · ' : ''}${pesos(e.precioDia)}/día</small></span></label>`).join('')}` : ''}
+    <div id="presuRes" style="margin-top:12px"></div>`);
+  presuCalc();
+}
+function presuSemana(id, on) { PRESU.semanas = PRESU.semanas.filter(x => x !== id); if (on) { PRESU.semanas.push(id); const w = sede(PRESU.sede).semanas.find(x => x.id === id); PRESU.dias = PRESU.dias.filter(d => !w.dias.includes(d)); } abrirPresu(); }
+function presuDia(d, on) { PRESU.dias = PRESU.dias.filter(x => x !== d); if (on) PRESU.dias.push(d); presuCalc(); }
+function presuExtra(id, on) { PRESU.extras = PRESU.extras.filter(x => x !== id); if (on) PRESU.extras.push(id); presuCalc(); }
+function presuCalc() {
+  const box = $('#presuRes'); if (!box) return;
+  const sd = sede(PRESU.sede);
+  const plan = { modalidad: 'semanas', semanas: PRESU.semanas, dias: PRESU.dias, turno: PRESU.turno, extras: PRESU.extras };
+  const q = cotizar(sd, plan, PRESU.cant, { hoy: PUB.hoy, sinMatricula: PRESU.yaInscriptos ? Array(PRESU.cant).fill(true) : [] });
+  if (!q.dias.length) { box.innerHTML = '<p class="muted">Elegí al menos una semana o un día.</p>'; return; }
+  const t = q.turno, n = PRESU.cant;
+  const semTxt = q.semanas.map(id => { const w = sd.semanas.find(x => x.id === id); return 'del ' + fCorta(w.desde) + ' al ' + fCorta(w.hasta); });
+  const sueltos = q.dias.filter(d => !q.semanas.some(id => sd.semanas.find(x => x.id === id).dias.includes(d)));
+  const cuando = [semTxt.length ? (semTxt.length === 1 ? 'semana ' : 'semanas ') + semTxt.join(', ') : '', sueltos.length ? (sueltos.length === 1 ? 'el día ' : 'los días ') + sueltos.map(fCorta).join(', ') : ''].filter(Boolean).join(' + ');
+  const nombres = ['1.º', '2.º', '3.º', '4.º', '5.º'];
+  const filas = q.porChico.map((c, k) => `${n > 1 ? nombres[k] + ' chico: ' : ''}${pesos(c.subtotal - c.descuento)}${c.descuento ? ' (con ' + c.motivos[0].replace(' sobre la cuota', '') + ' de descuento)' : ''}${c.matricula ? ' + inscripción ' + pesos(c.matricula) : ''}`);
+  const msg = `¡Hola! Te paso el presupuesto 😊\n\n☀️ ${t.nombre} (${t.horario || ''})\n📅 ${cuando}${q.extras.length ? '\n➕ ' + q.extras.map(e => e.nombre).join(' y ') : ''}\n\n${filas.join('\n')}\n\n💰 Total: ${pesos(q.total)}${n > 1 ? ' (los ' + n + ')' : ''}${q.matricula ? '\n(incluye la inscripción, que se paga una sola vez por temporada)' : ''}\n\nSe anotan acá 👉 ${PUB.url}?p=inscribir\nCualquier duda me escribís 🙌`;
+  box.innerHTML = `<div class="card" style="padding:12px"><table class="t">
+    <tr><td class="muted">Cuota (${esc(q.detalleBase)})</td><td class="derecha">${pesos(q.base)}${n > 1 ? ' c/u' : ''}</td></tr>
+    ${q.extras.map(e => `<tr><td class="muted">${esc(e.nombre)}</td><td class="derecha">${pesos(e.monto)}${n > 1 ? ' c/u' : ''}</td></tr>`).join('')}
+    ${q.descuento ? `<tr><td class="muted">Descuento hermanos</td><td class="derecha">−${pesos(q.descuento)}</td></tr>` : ''}
+    ${q.matricula ? `<tr><td class="muted">Inscripción</td><td class="derecha">${pesos(q.matricula)}</td></tr>` : ''}
+    <tr><td><b>Total</b></td><td class="derecha"><b>${pesos(q.total)}</b></td></tr></table>
+    ${q.errores.length ? `<p class="muted chico" style="color:var(--mal)">${q.errores.map(esc).join('<br>')}</p>` : ''}
+    <label>Mensaje para la familia</label><textarea id="presuMsg" rows="9" style="width:100%">${esc(msg)}</textarea>
+    <button class="btn full" onclick="copiar(document.getElementById('presuMsg').value)">📋 Copiar mensaje</button></div>`;
 }
 /* ---- Asistente (IA) ---- */
 const IA_H = { admin: [], profe: [] };
