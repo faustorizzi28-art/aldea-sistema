@@ -72,7 +72,7 @@ Lo escribe `enviarReserva` en `Code.gs` y lo actualiza el cambio de Estado en la
   - La barra libre se sacó (no era rentable): ya no se ofrece en la web.
 - **Reglas del crédito o voucher**: solo bebidas (no comida ni kiosco), se consume durante el horario del evento
   y lo que sobra no se devuelve.
-- **Aldea India**: cuando ellas venden, el alquiler sube 15% y ese 15% es de ellas. Todavía no está definido si aplica también a la bebida.
+- **Aldea India**: cuando ellas venden, el alquiler sube 15% y ese 15% es de ellas. El 15% es solo sobre el alquiler: **no se aplica a la bebida** (barra libre, voucher o pack).
 - **Precios de venta de bebida** usados en presupuestos: vaso individual $7.000 y vaso de litro $20.000. La carta completa está en `staff.html`, pestaña Datos.
 - **Dónde queda el crédito de cada evento**:
   - Reserva web: en la columna `Detalle del presupuesto` y en `Detalle completo (JSON)` de `Reservas`.
