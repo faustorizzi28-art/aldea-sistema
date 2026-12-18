@@ -230,7 +230,7 @@ const ROLES = {
   admin:       { nombre: 'Dirección (dueño)', emoji: '👑', permisos: ['asistencia', 'asistenciaTodos', 'fotos', 'aprobarFotos', 'equipo', 'cronograma', 'grupos', 'salud', 'pileta', 'plata'], panel: 'dueno' }
 };
 // Qué puede hacer cada perfil del panel de administración (además del dueño, que puede todo)
-const SOLO_DUENO = ['pagarProfe', 'guardarAjustes', 'guardarMP', 'subirLogo', 'guardarCarpeta', 'fijarUbicacion', 'marcajeManual', 'guardarIA'];
+const SOLO_DUENO = ['codigoEquipo', 'pagarProfe', 'guardarAjustes', 'guardarMP', 'subirLogo', 'guardarCarpeta', 'fijarUbicacion', 'marcajeManual', 'guardarIA'];
 const CONTADOR_PUEDE = ['tablero', 'asistenteAdmin', 'control', 'controlarPagos'];
 const ROLES_PANEL = ['admin', 'administrativo', 'contador'];
 const TIPOS_AVISO = ['No va', 'Llega tarde', 'Se va temprano', 'Lo retira otra persona'];
@@ -360,6 +360,7 @@ const ACCIONES = {
   guardarTurnoAdmin: ['admin', accGuardarTurno_],
   borrarTurnoAdmin: ['admin', (d, s) => borrarFila_('Turnos', d.id, s)],
   pagarProfe:      ['admin', accPagarProfe_],
+  codigoEquipo:    ['admin', accCodigoEquipo_],
   aprobarHoras:    ['admin', accAprobarHoras_],
   marcajeManual:   ['admin', accMarcajeManual_],
   guardarTematica: ['admin', accGuardarTematica_],
@@ -798,6 +799,7 @@ function accPedirCodigo_(d) {
   const cache = CacheService.getScriptCache(), clave = 'otp:' + rol + ':' + email;
   const previo = JSON.parse(cache.get(clave) || 'null');
   if (previo && Date.now() - previo.t < 45000) return { enviado: true, repetido: true };
+  if (previo && previo.a && Date.now() - previo.t < 30 * 60000) return { enviado: true, repetido: true };   // ya tiene un código que le pasó la dirección por WhatsApp
   const codigo = String(Math.floor(100000 + Math.random() * 900000));
   cache.put(clave, JSON.stringify({ c: codigo, t: Date.now(), n: 0 }), 600);
   MailApp.sendEmail({
@@ -809,6 +811,17 @@ function accPedirCodigo_(d) {
   return { enviado: true };
 }
 
+/** Si el mail con el código no le llega a alguien del equipo, la dirección le genera uno y se lo pasa por WhatsApp (dura 30 minutos). */
+function accCodigoEquipo_(d, sesion) {
+  const p = filas_('Profes').filter(x => x.id === d.id)[0];
+  if (!p || (sesion.s !== 'todas' && p.sede !== sesion.s && p.sede !== 'ambas')) throw new Error('No encuentro a esa persona.');
+  if (!esSi_(p.activo)) throw new Error('Primero activala (Editar → Activo).');
+  const email = normEmail_(p.email);
+  if (!email) throw new Error('No tiene mail cargado. Cargáselo en Editar.');
+  const codigo = String(Math.floor(100000 + Math.random() * 900000));
+  CacheService.getScriptCache().put('otp:profe:' + email, JSON.stringify({ c: codigo, t: Date.now(), n: 0, a: 1 }), 1800);
+  return { codigo, email, nombre: p.nombre, whatsapp: p.whatsapp };
+}
 function accVerificarCodigo_(d) {
   const email = normEmail_(d.email), rol = d.rol === 'profe' ? 'profe' : 'familia';
   const cache = CacheService.getScriptCache(), clave = 'otp:' + rol + ':' + email;

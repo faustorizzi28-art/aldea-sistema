@@ -762,6 +762,16 @@ function altaEnviada() {
   pintar(`<div class="wrap" style="max-width:460px"><div class="card" style="margin-top:40px;text-align:center"><h2 class="serif" style="font-size:30px">¡Listo! ✓</h2>
     <p>Mandamos tu solicitud. Cuando la administración te acepte te llega un mail, y entrás con tu mail desde este mismo link.</p></div></div>`);
 }
+function codigoEquipo(btn, id) {
+  conBoton(btn, async () => {
+    const r = await api('codigoEquipo', { id }, 'admin'), n = r.nombre.split(' ')[0];
+    const txt = n + ', entrá a ' + PUB.url + '?p=profes con tu mail ' + r.email + ', tocá "Mandame el código" y poné este: ' + r.codigo + ' (sirve por 30 minutos).';
+    modal(`<h3>🔑 Código para ${esc(n)}</h3><p class="muted chico">Para cuando no le llega el mail. Sirve 30 minutos y una sola vez.</p>
+      <p style="font-size:34px;letter-spacing:8px;font-weight:bold;margin:8px 0;text-align:center">${r.codigo}</p>
+      <p class="muted chico">Tiene que entrar con <b>${esc(r.email)}</b>. Si ese mail está mal escrito, corregilo en Editar.</p>
+      ${r.whatsapp ? `<a class="btn wa full" target="_blank" href="${wa(r.whatsapp, txt)}">Mandárselo por WhatsApp</a>` : `<p>${esc(txt)}</p>`}`);
+  });
+}
 function pedirCodigo(btn, rol) {
   const email = val('lgMail');
   conBoton(btn, async () => {
@@ -1965,6 +1975,7 @@ function aProfes() {
       ${!plata || !p.liq ? '' : `<div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div class="kpi"><span>${p.liq.forma === 'hora' ? 'Horas' : 'Días'}</span><b>${p.liq.forma === 'hora' ? String(p.liq.horas).replace('.', ',') : p.liq.dias}</b>${p.liq.feriados ? `<span style="text-transform:none">+${p.liq.feriados} feriado</span>` : ''}${p.liq.faltas ? `<span style="text-transform:none;color:var(--mal)">${p.liq.faltas} falta${p.liq.faltas > 1 ? 's' : ''}</span>` : ''}</div><div class="kpi"><span>Le toca</span><b>${pesos(p.liq.devengado)}</b></div><div class="kpi"><span>Pagado</span><b>${pesos(p.liq.pagado)}</b></div><div class="kpi"><span>Debemos</span><b style="color:${p.liq.saldo > 0 ? 'var(--mal)' : 'inherit'}">${pesos(p.liq.saldo)}</b></div></div>`}
       <div class="fila">${plata ? `<button class="btn xs" onclick="formPagoProfe('${p.id}')">Registrar pago</button><button class="btn xs claro" onclick="verTurnos('${p.id}')">Horas del mes</button><button class="btn xs claro" onclick="formMarcaje('${p.id}')">Marcaje a mano</button>` : ''}
       ${p.docs ? `<button class="btn xs claro" onclick="aDocs('${p.id}')">📄 Docs ${p.docs.aprobados}/${p.docs.total}${p.docs.revisar ? ' · ' + p.docs.revisar + ' para revisar' : ''}</button>` : ''}
+      ${NIV() === 'dueno' && p.activo ? `<button class="btn xs claro" onclick="codigoEquipo(this,'${p.id}')">🔑 Código para entrar</button>` : ''}
       ${p.whatsapp ? `<a class="btn xs wa" target="_blank" href="${wa(p.whatsapp, 'Hola ' + p.nombre.split(' ')[0] + '!')}">WhatsApp</a>` : ''}</div></div>`).join('') || '<div class="vacio">Sumá a cada persona del equipo con su mail: entran a la app con ese mail.</div>'}`;
   EQ = { rol: 'admin' }; eqCargar();
 }
