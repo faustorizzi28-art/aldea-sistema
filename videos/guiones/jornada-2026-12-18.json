@@ -1,0 +1,22 @@
+{
+  "inicio": "rafaga",
+  "pregunta": "¿Encontraron|el tesoro?",
+  "rafaga": ["dia5/bigote.jpg", "dia5/parche.jpg", "dia5/mapas-grito.jpg", "dia5/pirata-sombrero.jpg", "dia5/caramelos.jpg", "dia5/piratitas.jpg", "dia5/circuito.jpg", "dia5/grupo-toallas.jpg", "dia5/tesoro-mesa.jpg"],
+  "ceja": "DÍA 5 · DÍA PIRATA",
+  "titulo": "Escuela de Verano|Aldea de Valle",
+  "fecha": "Viernes 18/12",
+  "portada": "dia5/bigote.jpg",
+  "porToma": 1.4,
+  "momentos": [
+    { "etiqueta": "Dibujamos el mapa 🗺️", "tomas": ["dia5/mapas-mesa.jpg", "dia5/mapa-dibujo.jpg", "dia5/parche.jpg"] },
+    { "etiqueta": "¡Mapas en alto! 🏴‍☠️", "tomas": ["dia5/grito-mapas.mp4", "dia5/mapas-grupo.jpg"] },
+    { "etiqueta": "¡Apareció el tesoro! 💰", "tomas": ["dia5/tesoro-mesa.jpg", "dia5/reparto.jpg", "dia5/caramelos.jpg"] },
+    { "etiqueta": "Juegos en equipo 🎯", "tomas": ["dia5/profe-juego.jpg"] },
+    { "etiqueta": "Piratas chiquitos 🦜", "tomas": ["dia5/circuito.jpg", "dia5/circuito-nena.jpg", "dia5/pirata-sombrero.jpg"] },
+    { "etiqueta": "Cuento a bordo 📖", "tomas": ["dia5/cuento.jpg"] },
+    { "etiqueta": "La tripulación 🏴‍☠️", "tomas": ["dia5/piratitas.jpg", "dia5/bigote-banco.jpg", "dia5/grupo-toallas.jpg"] }
+  ],
+  "cierre": "¡PRIMERA SEMANA|CUMPLIDA!",
+  "firma": "Escuela de Verano|Aldea de Valle",
+  "remate": "¡El lunes seguimos! 🙌"
+}
