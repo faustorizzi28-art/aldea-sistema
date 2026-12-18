@@ -188,7 +188,9 @@ const HOJAS = {
   Inscripciones: ['id', 'creado', 'familiaId', 'chicoId', 'chico', 'sede', 'grupo', 'modalidad', 'turno', 'extras', 'dias', 'cantDias', 'fechaInicio', 'fechaFin',
                   'subtotal', 'descuento', 'total', 'pagado', 'saldo', 'estado', 'avisoRenovacion', 'avisoDeuda', 'origen', 'notas',
                   'matricula', 'sena', 'etapa', 'totalRegular', 'senaRegular'],
-  Pagos:         ['id', 'fecha', 'inscripcionId', 'familiaId', 'chico', 'sede', 'monto', 'medio', 'nota', 'cargadoPor', 'acredita'],
+  Pagos:         ['id', 'fecha', 'inscripcionId', 'familiaId', 'chico', 'sede', 'monto', 'medio', 'nota', 'cargadoPor', 'acredita', 'controlado'],
+  CierresCaja:   ['id', 'fecha', 'sede', 'esperado', 'contado', 'diferencia', 'guarda', 'quien', 'cerrado', 'nota'],
+  ControlOk:     ['clave', 'fecha', 'quien', 'nota'],
   Eventos:       ['id', 'creado', 'sede', 'nombre', 'emoji', 'fecha', 'desde', 'hasta', 'lugar', 'descripcion', 'precioChico', 'conAdultos', 'precioAdulto', 'cupo', 'grupos', 'cierre', 'estado'],
   Profes:        ['id', 'nombre', 'email', 'whatsapp', 'sede', 'grupos', 'formaPago', 'valor', 'activo', 'notas', 'creado', 'rol'],
   Turnos:        ['id', 'sede', 'personaId', 'nombre', 'dias', 'desde', 'hasta', 'tarea'],
@@ -212,7 +214,7 @@ const COLS_TEXTO = {
   Familias: ['dni', 'whatsapp', 'emergenciaTel'], Chicos: ['nacimiento', 'dni'], Profes: ['whatsapp'],
   Inscripciones: ['dias', 'fechaInicio', 'fechaFin'], Asistencia: ['fecha', 'horaLlegada', 'horaRetiro'],
   Publicaciones: ['fecha'], Tematicas: ['semana'], Cronograma: ['semana', 'hora'], Config: ['valor'],
-  Turnos: ['dias', 'desde', 'hasta'], HorasAprobadas: ['dia'], AvisosFamilia: ['fecha'], Eventos: ['fecha', 'desde', 'hasta', 'cierre']
+  Turnos: ['dias', 'desde', 'hasta'], HorasAprobadas: ['dia'], CierresCaja: ['fecha'], AvisosFamilia: ['fecha'], Eventos: ['fecha', 'desde', 'hasta', 'cierre']
 };
 const ESTADOS = ['Pendiente', 'Señada', 'Pagada', 'Cancelada'];
 const FORMAS_PAGO = { quincena: 'Fijo por quincena', dia: 'Por día (se pagan los feriados)', hora: 'Por hora' };
@@ -229,7 +231,7 @@ const ROLES = {
 };
 // Qué puede hacer cada perfil del panel de administración (además del dueño, que puede todo)
 const SOLO_DUENO = ['pagarProfe', 'guardarAjustes', 'guardarMP', 'subirLogo', 'guardarCarpeta', 'fijarUbicacion', 'marcajeManual', 'guardarIA'];
-const CONTADOR_PUEDE = ['tablero', 'asistenteAdmin'];
+const CONTADOR_PUEDE = ['tablero', 'asistenteAdmin', 'control', 'controlarPagos'];
 const ROLES_PANEL = ['admin', 'administrativo', 'contador'];
 const TIPOS_AVISO = ['No va', 'Llega tarde', 'Se va temprano', 'Lo retira otra persona'];
 
@@ -333,6 +335,11 @@ const ACCIONES = {
   estadoIA:        ['admin', () => ({ conectado: !!claveIA_(), modelo: modeloIA_() })],
   guardarIA:       ['admin', accGuardarIA_],
   registrarPago:   ['admin', accRegistrarPago_],
+  control:         ['admin', accControl_],
+  controlarPagos:  ['admin', accControlarPagos_],
+  cerrarCaja:      ['admin', accCerrarCaja_],
+  controlOk:       ['admin', accControlOk_],
+  recalcularInsc:  ['admin', accRecalcularInsc_],
   anularPago:      ['admin', accAnularPago_],
   cambiarEstado:   ['admin', accCambiarEstado_],
   editarPlanInsc:  ['admin', accEditarPlanInsc_],
@@ -1553,6 +1560,7 @@ function accTablero_(d, sesion) {
       carpeta: carpetaRaizSede_(id).getUrl(), carpetaPropia: !!config_()['carpetaFotos_' + id] })),
     eventos: filas_('Eventos').filter(e => enSede_(sede, e.sede)).map(e => eventoPublico_(e, true)).sort((a, b) => a.fecha < b.fecha ? -1 : 1),
     roles: Object.keys(ROLES).map(k => ({ id: k, nombre: ROLES[k].nombre, emoji: ROLES[k].emoji })),
+    control: control_(sede, hoy),
     avisosHoy: filas_('AvisosFamilia').filter(a => a.estado !== 'anulado' && iso_(a.fecha) === hoy && enSede_(sede, a.sede)).length,
     url: ScriptApp.getService().getUrl(), planilla: SpreadsheetApp.getActiveSpreadsheet().getUrl()
   });
@@ -1576,6 +1584,7 @@ function filtrarTablero_(sesion, t) {
   t.familias = t.familias.map(f => ({ id: f.id, adulto: f.adulto }));
   t.inscripciones.forEach(i => { delete i.email; delete i.whatsapp; delete i.notas; });
   t.deudas.forEach(i => { delete i.email; delete i.whatsapp; delete i.wa; });
+  [t.control.deudores, t.control.proximos, t.control.sinPagarDia].forEach(l => l.forEach(x => { delete x.whatsapp; delete x.wa; }));
   t.profes = t.profes.filter(p => p.activo).map(p => ({ id: p.id, nombre: p.nombre, rol: p.rol, sede: p.sede, formaPago: p.formaPago, valor: p.valor, liq: p.liq, activo: true, grupos: '' }));
   t.planilla = ''; t.ajustes = {}; t.marcas = []; t.ubicaciones = [];
   return t;
@@ -1635,6 +1644,189 @@ function recalcularInsc_(id) {
 }
 
 function recalcularTodo() { filas_('Inscripciones').forEach(i => recalcularInsc_(i.id)); }
+
+// ======== CONTROL DE CUENTAS (que no se escape un peso) ========
+/**
+ * Junta todo lo que puede hacer perder plata y lo devuelve como alertas:
+ *  deudores que ya empezaron, chicos que vinieron un día que no está pagado ni anotado, comprobantes sin revisar,
+ *  transferencias que nadie confirmó en el banco, días con efectivo sin cerrar la caja y números que no cierran.
+ */
+function control_(sede, hoy) {
+  const fams = {}; filas_('Familias').forEach(f => { fams[f.id] = f; });
+  const todasInsc = filas_('Inscripciones'), existe = {};
+  todasInsc.forEach(f => { existe[f.id] = true; });
+  const insc = todasInsc.filter(f => enSede_(sede, f.sede)).map(f => {
+    const i = inscPublica_(f), fa = fams[i.familiaId] || {};
+    i.adulto = fa.adulto || ''; i.whatsapp = fa.whatsapp || ''; i.raw = f; return i;
+  });
+  const activas = insc.filter(i => i.estado !== 'Cancelada');
+  const okSet = {}; filas_('ControlOk').forEach(o => { okSet[String(o.clave)] = o; });
+  const visto = k => !!okSet[k];
+  const anulado = p => /^Anulado/.test(String(p.medio));
+  const pagosT = filas_('Pagos').filter(p => enSede_(sede, p.sede));
+  const pagos = pagosT.filter(p => !anulado(p));
+  const acr = p => (p.acredita !== '' && p.acredita !== undefined ? Number(p.acredita) : Number(p.monto)) || 0;
+  const desde60 = sumarDias_(hoy, -60);
+  // Asistencia real (presente o tarde) por chico
+  const vino = {};
+  filas_('Asistencia').forEach(a => {
+    if (!a.chicoId || !enSede_(sede, a.sede) || (a.estado !== 'presente' && a.estado !== 'tarde')) return;
+    const f = iso_(a.fecha); if (!f || f > hoy || f < desde60) return;
+    (vino[a.chicoId] = vino[a.chicoId] || { chico: a.chico, sede: a.sede, fechas: {} }).fechas[f] = a.grupo || true;
+  });
+  const out = { hoy, deudores: [], proximos: [], sinPagarDia: [], comprobantes: [], transferencias: [], caja: [], cierres: [], inconsistencias: [], revisados: 0 };
+
+  // 1) Deben plata
+  activas.filter(i => i.saldo > 0).forEach(i => {
+    const fueron = vino[i.chicoId] ? i.dias.filter(d => vino[i.chicoId].fechas[d]).length : 0;
+    const x = { id: i.id, chico: i.chico, adulto: i.adulto, sede: i.sede, saldo: i.saldo, total: i.total, pagado: i.pagado, desde: i.desde, hasta: i.hasta,
+      vino: fueron, diasPasados: i.dias.filter(d => d <= hoy).length, atrasado: Math.max(0, Math.round(i.total * i.dias.filter(d => d <= hoy).length / (i.dias.length || 1)) - i.pagado), evento: esEvento_(i.raw) ? (i.turno || 'Evento') : '', whatsapp: i.whatsapp,
+      wa: i.whatsapp ? linkWhatsApp_(i.whatsapp, mensajeDeuda_(i)) : '' };
+    if (i.desde <= hoy) out.deudores.push(x);
+    else if (i.desde <= sumarDias_(hoy, 3)) out.proximos.push(x);
+  });
+  out.deudores.sort((a, b) => (b.atrasado - a.atrasado) || (b.vino - a.vino) || (b.saldo - a.saldo));
+  out.proximos.sort((a, b) => a.desde < b.desde ? -1 : 1);
+
+  // 2) Vino un día que no tiene inscripción activa (no lo cobramos)
+  const cubre = {};
+  activas.filter(i => !esEvento_(i.raw)).forEach(i => { i.dias.forEach(d => { cubre[i.chicoId + '|' + d] = true; }); });
+  Object.keys(vino).forEach(cid => {
+    const v = vino[cid];
+    const fechas = Object.keys(v.fechas).filter(f => !cubre[cid + '|' + f] && !visto('dia|' + cid + '|' + f)).sort();
+    if (!fechas.length) return;
+    const fa = fams[(filas_('Chicos').filter(c => c.id === cid)[0] || {}).familiaId] || {};
+    out.sinPagarDia.push({ chicoId: cid, chico: v.chico, sede: v.sede, fechas, adulto: fa.adulto || '', whatsapp: fa.whatsapp || '',
+      wa: fa.whatsapp ? linkWhatsApp_(fa.whatsapp, '¡Hola ' + primerNombre_(fa.adulto || '') + '! Te escribimos de la escuela de verano. ' + v.chico + ' vino ' +
+        (fechas.length > 1 ? 'los días ' : 'el día ') + fechas.map(fechaCorta_).join(', ') + ' y no lo tenemos registrado como pago. ¿Lo pasamos para que lo abones? ¡Gracias!') : '' });
+  });
+
+  // 3) Comprobantes de transferencia sin revisar
+  filas_('Comprobantes').filter(c => c.estado === 'Pendiente' && enSede_(sede, c.sede)).forEach(c => {
+    const t = c.fecha instanceof Date ? c.fecha : new Date(c.fecha), m = Number(c.monto) || 0;
+    const ya = pagos.filter(p => p.inscripcionId === c.inscripcionId).map(p => ({ fecha: iso_(p.fecha), monto: Number(p.monto) || 0, medio: p.medio }));
+    out.comprobantes.push({ id: c.id, chico: c.chico, sede: c.sede, monto: m, archivo: c.archivo, nota: c.nota, yaCargados: ya, posibleDuplicado: ya.some(p => Math.abs(p.monto - m) <= 1000),
+      fecha: isNaN(t) ? String(c.fecha) : Utilities.formatDate(t, TZ, 'yyyy-MM-dd HH:mm'), horas: isNaN(t) ? 0 : Math.floor((Date.now() - t.getTime()) / 3600000) });
+  });
+
+  // 4) Transferencias (y "Otro") que nadie confirmó que estén en la cuenta
+  pagos.filter(p => /transfer|otro/i.test(String(p.medio)) && !p.controlado).forEach(p => {
+    out.transferencias.push({ id: p.id, fecha: iso_(p.fecha), chico: p.chico, sede: p.sede, monto: Number(p.monto) || 0, medio: p.medio, nota: p.nota, inscripcionId: p.inscripcionId });
+  });
+  out.transferencias.sort((a, b) => a.fecha < b.fecha ? -1 : 1);
+
+  // 5) Caja de efectivo: cada día con cobros en efectivo tiene que cerrarse contando la plata
+  const efect = {};
+  pagos.filter(p => /efectivo/i.test(String(p.medio))).forEach(p => {
+    const f = iso_(p.fecha); if (!f || f > hoy) return;
+    const k = f + '|' + p.sede;
+    (efect[k] = efect[k] || { fecha: f, sede: p.sede, esperado: 0, pagos: [] });
+    efect[k].esperado += Number(p.monto) || 0;
+    efect[k].pagos.push({ chico: p.chico, monto: Number(p.monto) || 0, cargadoPor: p.cargadoPor || '' });
+  });
+  const ultimoCierre = {};
+  filas_('CierresCaja').filter(c => enSede_(sede, c.sede)).forEach(c => { ultimoCierre[iso_(c.fecha) + '|' + c.sede] = c; });
+  Object.keys(efect).forEach(k => {
+    const e = efect[k], c = ultimoCierre[k];
+    if (!c) out.caja.push(Object.assign({ estado: 'sinCerrar' }, e));
+    else if (Math.abs((Number(c.esperado) || 0) - e.esperado) >= 1) out.caja.push(Object.assign({ estado: 'cambio', cerradoCon: Number(c.esperado) || 0 }, e));
+  });
+  Object.keys(ultimoCierre).forEach(k => {   // se cerró con plata y después anularon los pagos de ese día
+    if (!efect[k] && (Number(ultimoCierre[k].esperado) || 0) > 0) { const c = ultimoCierre[k]; out.caja.push({ estado: 'cambio', fecha: iso_(c.fecha), sede: c.sede, esperado: 0, cerradoCon: Number(c.esperado) || 0, pagos: [] }); }
+  });
+  out.caja.sort((a, b) => a.fecha < b.fecha ? -1 : 1);
+  out.cierres = Object.keys(ultimoCierre).map(k => ultimoCierre[k]).sort((a, b) => iso_(a.fecha) < iso_(b.fecha) ? 1 : -1).slice(0, 20)
+    .map(c => ({ fecha: iso_(c.fecha), sede: c.sede, esperado: Number(c.esperado) || 0, contado: Number(c.contado) || 0, diferencia: Number(c.diferencia) || 0, guarda: c.guarda, quien: c.quien, nota: c.nota }));
+
+  // 6) Números que no cierran
+  const inc = (tipo, clave, texto, extra) => { if (clave && visto(clave)) { out.revisados++; return; } out.inconsistencias.push(Object.assign({ tipo, clave, texto }, extra || {})); };
+  const sumaPorInsc = {};
+  pagosT.forEach(p => { sumaPorInsc[p.inscripcionId] = (sumaPorInsc[p.inscripcionId] || 0) + acr(p); });
+  insc.forEach(i => {
+    const r = i.raw, suma = sumaPorInsc[i.id] || 0, total = Number(r.total) || 0;
+    const estadoOk = r.estado === 'Cancelada' ? 'Cancelada' : suma >= total ? 'Pagada' : suma > 0 ? 'Señada' : 'Pendiente';
+    if (Math.abs((Number(r.pagado) || 0) - suma) >= 1 || Math.abs((Number(r.saldo) || 0) - (total - suma)) >= 1 || String(r.estado) !== estadoOk)
+      inc('desfasada', '', i.chico + ': la inscripción dice pagado ' + pesos_(Number(r.pagado) || 0) + ' / ' + (r.estado || 'sin estado') + ', pero los pagos suman ' + pesos_(suma) + '.', { id: i.id, recalcular: true });
+    if (r.estado !== 'Cancelada' && total - suma < 0) {
+      const hs = activas.filter(h => h.familiaId === i.familiaId && h.id !== i.id && h.saldo > 0);
+      inc('aFavor', 'aFavor|' + i.id, i.chico + ': tiene ' + pesos_(suma - total) + ' cargados de más (total ' + pesos_(total) + ', pagos ' + pesos_(suma) + '). ' +
+        (hs.length ? '¿El pago era de ' + hs.map(h => h.chico.split(' ')[0] + ' (debe ' + pesos_(h.saldo) + ')').join(' o ') + '? Anulalo acá y cargalo en el hermano.' : 'Puede ser un pago cargado dos veces: fijate en el banco. Si de verdad pagó de más, devolverlo o dejarlo a favor.'), { id: i.id });
+    }
+    if (r.estado === 'Cancelada' && suma > 0)
+      inc('cancelada', 'cancelada|' + i.id, i.chico + ': inscripción cancelada con ' + pesos_(suma) + ' cobrados. ¿Se devolvió o se pasó a otra inscripción?', { id: i.id });
+    if (r.estado !== 'Cancelada' && !esEvento_(r) && total <= 0)
+      inc('cero', 'cero|' + i.id, i.chico + ': inscripción en $0. ¿Es una beca o falta poner el precio?', { id: i.id });
+    const sub = Number(r.subtotal) || 0, desc = Number(r.descuento) || 0;
+    if (r.estado !== 'Cancelada' && sub > 0 && desc > sub * 0.3)
+      inc('descuento', 'descuento|' + i.id, i.chico + ': descuento de ' + pesos_(desc) + ' (' + Math.round(100 * desc / sub) + '% del precio). ¿Está autorizado?', { id: i.id });
+  });
+  const dup = {};
+  pagos.forEach(p => {
+    if (!existe[p.inscripcionId]) inc('huerfano', 'huerfano|' + p.id, 'Pago de ' + pesos_(Number(p.monto) || 0) + ' (' + p.chico + ', ' + fechaCorta_(iso_(p.fecha)) + ') sin inscripción: no descuenta de ningún saldo.', { pagoId: p.id });
+    if (iso_(p.fecha) > hoy) inc('futuro', 'futuro|' + p.id, 'Pago de ' + p.chico + ' con fecha ' + fechaCorta_(iso_(p.fecha)) + ' (todavía no llegó ese día). ¿Fecha mal cargada?', { id: p.inscripcionId, pagoId: p.id });
+    const k = p.inscripcionId + '|' + Math.round(Number(p.monto) || 0) + '|' + iso_(p.fecha);
+    (dup[k] = dup[k] || []).push(p);
+  });
+  Object.keys(dup).forEach(k => {
+    const ps = dup[k]; if (ps.length < 2) return;
+    inc('duplicado', 'duplicado|' + ps.map(p => p.id).join(','), ps[0].chico + ': ' + ps.length + ' pagos iguales de ' + pesos_(Number(ps[0].monto) || 0) + ' el ' + fechaCorta_(iso_(ps[0].fecha)) + ' (' + ps.map(p => p.medio).join(', ') + '). ¿Se cargó dos veces?', { id: ps[0].inscripcionId });
+  });
+
+  out.totales = {
+    deuda: out.deudores.reduce((a, x) => a + x.saldo, 0), transferencias: out.transferencias.reduce((a, x) => a + x.monto, 0),
+    comprobantes: out.comprobantes.reduce((a, x) => a + x.monto, 0), cajaSinCerrar: out.caja.reduce((a, x) => a + x.esperado, 0),
+    diasSinPagar: out.sinPagarDia.reduce((a, x) => a + x.fechas.length, 0)
+  };
+  out.alertas = out.deudores.length + out.sinPagarDia.length + out.comprobantes.length + out.transferencias.length + out.caja.length + out.inconsistencias.length;
+  return out;
+}
+function quienControl_(sesion) { return sesion.e || ('PIN ' + (sesion.s === 'todas' ? 'general' : (CONFIG.sedes[sesion.s] || {}).nombre || sesion.s)); }
+function accControl_(d, sesion) {
+  const c = control_(sedeAdmin_(d, sesion), hoy_());
+  if ((sesion.n || 'dueno') === 'contador') [c.deudores, c.proximos, c.sinPagarDia].forEach(l => l.forEach(x => { delete x.whatsapp; delete x.wa; }));
+  return c;
+}
+/** "Ya está en la cuenta": marca transferencias como confirmadas contra el banco. */
+function accControlarPagos_(d, sesion) {
+  const ids = [].concat(d.ids || []).map(String), marca = hoy_() + ' · ' + quienControl_(sesion);
+  if (!ids.length) throw new Error('No elegiste ningún pago.');
+  const lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    filas_('Pagos').filter(p => ids.indexOf(String(p.id)) >= 0 && (sesion.s === 'todas' || p.sede === sesion.s) && !p.controlado).forEach(p => actualizar_('Pagos', p._fila, { controlado: marca }));
+  } finally { lock.releaseLock(); }
+  return accControl_(d, sesion);
+}
+/** Cierre de caja: se cuenta la plata del día y queda registrado quién la tiene. Si no coincide, hay que explicar por qué. */
+function accCerrarCaja_(d, sesion) {
+  const fecha = String(d.fecha || '').slice(0, 10), sede = sesion.s !== 'todas' ? sesion.s : d.sedeCaja;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || fecha > hoy_()) throw new Error('Elegí el día que estás cerrando.');
+  if (!CONFIG.sedes[sede]) throw new Error('Elegí la sede.');
+  if (d.contado === '' || d.contado === undefined || !isFinite(Number(d.contado))) throw new Error('Poné cuánta plata contaste (si no hay nada, poné 0).');
+  const contado = Math.round(Number(d.contado)), guarda = limpio_(d.guarda), nota = limpio_(d.nota);
+  if (!guarda) throw new Error('Poné quién se queda con la plata.');
+  const esperado = filas_('Pagos').filter(p => p.sede === sede && iso_(p.fecha) === fecha && /efectivo/i.test(String(p.medio)) && !/^Anulado/.test(String(p.medio)))
+    .reduce((a, p) => a + (Number(p.monto) || 0), 0);
+  const diferencia = contado - esperado;
+  if (diferencia !== 0 && !nota) throw new Error((diferencia < 0 ? 'Faltan ' : 'Sobran ') + pesos_(Math.abs(diferencia)) + ' (el sistema espera ' + pesos_(esperado) + '). ' +
+    (diferencia > 0 ? 'Seguro falta cargar un pago: cargalo y volvé a cerrar, o explicá en la nota.' : 'Revisá y explicá en la nota qué pasó.'));
+  agregar_('CierresCaja', { id: uid_(), fecha, sede, esperado, contado, diferencia, guarda, quien: quienControl_(sesion), cerrado: new Date(), nota });
+  if (diferencia !== 0) try { avisarAdmin_(sede, '⚠️ Caja del ' + fechaCorta_(fecha) + ' con diferencia · ' + pesos_(diferencia), '<p>' + esc_(quienControl_(sesion)) + ' cerró la caja del ' + esc_(fechaCorta_(fecha)) +
+    ': esperado ' + pesos_(esperado) + ', contado ' + pesos_(contado) + ' (<b>' + (diferencia < 0 ? 'faltan ' : 'sobran ') + pesos_(Math.abs(diferencia)) + '</b>).</p><p>Nota: ' + esc_(nota) + '</p><p>La plata la tiene: ' + esc_(guarda) + '.</p>'); } catch (e) { Logger.log(e); }
+  return accControl_(d, sesion);
+}
+/** "Lo revisé, está bien": saca una alerta de la lista dejando escrito por qué. */
+function accControlOk_(d, sesion) {
+  const claves = [].concat(d.claves || d.clave || []).map(String), nota = limpio_(d.nota);
+  if (!claves.length || claves.some(k => !/^(dia|aFavor|cancelada|cero|descuento|huerfano|futuro|duplicado)\|/.test(k))) throw new Error('Esa alerta no se puede dar por revisada: hay que resolverla.');
+  if (!nota) throw new Error('Escribí por qué está bien (queda registrado).');
+  claves.forEach(clave => agregar_('ControlOk', { clave, fecha: new Date(), quien: quienControl_(sesion), nota }));
+  return accControl_(d, sesion);
+}
+function accRecalcularInsc_(d, sesion) {
+  const i = filaInsc_(d.inscripcionId, sesion);
+  recalcularInsc_(i.id);
+  return accControl_(d, sesion);
+}
 
 function accCambiarEstado_(d, sesion) {
   const i = filaInsc_(d.inscripcionId, sesion);
@@ -2497,13 +2689,14 @@ function tareaDiaria() {
   pasarAPrecioRegular_(hoy);
   recordarAptos_(hoy);
   const cfg = config_();
+  Object.keys(porSede).forEach(id => { try { porSede[id].ctrl = control_(id, hoy); } catch (e) { Logger.log(e); } });
   const partes = Object.keys(porSede).map(id => resumenSedeHtml_(id, porSede[id], hoy));
   Object.keys(porSede).forEach((id, n) => {
     const S = porSede[id];
-    if (!S.vencen.length && !S.deudas.length && !S.sinPagar.length) return;
+    if (!S.vencen.length && !S.deudas.length && !S.sinPagar.length && !(S.ctrl && S.ctrl.alertas)) return;
     if (cfg['email_' + id]) enviarMail_(cfg['email_' + id], '☀️ ' + CONFIG.sedes[id].nombre + ' · resumen del ' + fechaCorta_(hoy), partes[n], id);
   });
-  if (cfg.emailGeneral && Object.keys(porSede).some(id => porSede[id].vencen.length || porSede[id].deudas.length || porSede[id].sinPagar.length)) {
+  if (cfg.emailGeneral && Object.keys(porSede).some(id => porSede[id].vencen.length || porSede[id].deudas.length || porSede[id].sinPagar.length || (porSede[id].ctrl && porSede[id].ctrl.alertas))) {
     enviarMail_(cfg.emailGeneral, '☀️ Escuela de verano · resumen del ' + fechaCorta_(hoy), partes.join('<hr>'), '');
   }
 }
@@ -2512,7 +2705,16 @@ function resumenSedeHtml_(id, S, hoy) {
   const fila = (i, wa, extra) => '<tr><td style="padding:6px 8px 6px 0"><b>' + esc_(i.chico) + '</b><br><span style="color:#777">' + esc_(i.adulto || '') + '</span></td>' +
     '<td style="padding:6px 8px">' + extra + '</td><td><a href="' + esc_(wa) + '" style="background:#25D366;color:#fff;padding:6px 10px;border-radius:8px;text-decoration:none">WhatsApp</a></td></tr>';
   const tabla = (titulo, lista, f) => lista.length ? '<h3 style="margin:18px 0 6px">' + titulo + ' (' + lista.length + ')</h3><table style="border-collapse:collapse;font-size:14px">' + lista.map(f).join('') + '</table>' : '';
-  return '<h2 style="color:' + CONFIG.sedes[id].color + ';margin:0">' + esc_(CONFIG.sedes[id].nombre) + '</h2>' +
+  const C = S.ctrl, lin = (n, txt) => n ? '<li>' + txt + '</li>' : '';
+  const ctrl = C && C.alertas ? '<div style="border:2px solid #C0392B;border-radius:12px;padding:10px 14px;margin:12px 0"><h3 style="margin:0 0 6px;color:#C0392B">🧾 Control de cuentas: ' + C.alertas + ' cosas sin resolver</h3><ul style="margin:0;padding-left:18px;font-size:14px">' +
+    lin(C.deudores.length, '<b>' + C.deudores.length + '</b> deben y ya empezaron (' + pesos_(C.totales.deuda) + ')') +
+    lin(C.sinPagarDia.length, '<b>' + C.sinPagarDia.length + '</b> chicos vinieron días que no están pagados (' + C.totales.diasSinPagar + ' días)') +
+    lin(C.comprobantes.length, '<b>' + C.comprobantes.length + '</b> comprobantes sin revisar (' + pesos_(C.totales.comprobantes) + ')') +
+    lin(C.transferencias.length, '<b>' + C.transferencias.length + '</b> transferencias sin confirmar en el banco (' + pesos_(C.totales.transferencias) + ')') +
+    lin(C.caja.length, '<b>' + C.caja.length + '</b> días de efectivo sin cerrar la caja (' + pesos_(C.totales.cajaSinCerrar) + ')') +
+    lin(C.inconsistencias.length, '<b>' + C.inconsistencias.length + '</b> números que no cierran') +
+    '</ul><p style="margin:8px 0 0">' + boton_(urlApp_() + '?p=admin', 'Abrir el control', '#C0392B') + '</p></div>' : '';
+  return '<h2 style="color:' + CONFIG.sedes[id].color + ';margin:0">' + esc_(CONFIG.sedes[id].nombre) + '</h2>' + ctrl +
     tabla('🔁 Se les termina y no renovaron', S.vencen, i => fila(i, linkWhatsApp_(i.whatsapp, mensajeRenovacion_(i)), 'último día ' + fechaCorta_(i.hasta))) +
     tabla('💸 Deben', S.deudas, i => fila(i, linkWhatsApp_(i.whatsapp, mensajeDeuda_(i)), pesos_(i.saldo) + (i.desde <= hoy ? ' · ya empezó' : ' · empieza ' + fechaCorta_(i.desde)))) +
     tabla('⏳ Inscriptos hace +48 h sin seña', S.sinPagar, i => fila(i, linkWhatsApp_(i.whatsapp, mensajeDeuda_(i)), pesos_(i.total)));
