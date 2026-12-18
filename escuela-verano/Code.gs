@@ -2620,16 +2620,25 @@ function tareaFotosDelDia() {
     const pubs = filas_('Publicaciones').filter(p => p.sede === sede && esSi_(p.visible) && p.fecha instanceof Date && diaDe_(p.fecha) === hoy);
     if (!url || !pubs.length) return;
     const fueron = {};
-    filas_('Asistencia').forEach(a => { if (a.sede === sede && iso_(a.fecha) === hoy && (a.estado === 'presente' || a.estado === 'tarde')) fueron[a.chicoId] = 1; });
+    filas_('Asistencia').forEach(a => { if (a.sede === sede && iso_(a.fecha) === hoy && (a.estado === 'presente' || a.estado === 'tarde')) fueron[a.chicoId] = a.grupo || true; });
     const chicos = {}; filas_('Chicos').forEach(c => { chicos[c.id] = c; });
-    const fams = {};
-    Object.keys(fueron).forEach(id => { if (chicos[id]) (fams[chicos[id].familiaId] = fams[chicos[id].familiaId] || []).push(chicos[id].nombre); });
+    const fams = {}, gruposFam = {};
+    Object.keys(fueron).forEach(id => {
+      if (!chicos[id]) return;
+      const f = chicos[id].familiaId;
+      (fams[f] = fams[f] || []).push(chicos[id].nombre);
+      (gruposFam[f] = gruposFam[f] || {})[fueron[id] === true ? chicos[id].grupo : fueron[id]] = true;
+    });
+    // Lo que escribieron las seños y los profes de los grupos de sus chicos (en el Drive solo están las fotos)
+    const textosDe = f => pubs.filter(p => String(p.texto || '').trim() && (p.grupo === 'todos' || (gruposFam[f] || {})[p.grupo])).map(p =>
+      '<div style="border-left:4px solid ' + colorSede_(sede) + ';padding:6px 12px;margin:10px 0;background:#f7f7f7;border-radius:6px"><b>' + esc_(p.grupo === 'todos' ? 'Todos los grupos' : nombreGrupo_(p.grupo)) +
+      '</b> <span style="color:#777">· ' + esc_(p.profe) + '</span><div style="white-space:pre-wrap;margin-top:4px">' + esc_(String(p.texto).trim()) + '</div></div>').join('');
     filas_('Familias').filter(f => fams[f.id] && f.email).forEach(f => {
       if (MailApp.getRemainingDailyQuota() < 5) return;
       try {
         enviarMail_(f.email, '📸 Las fotos de hoy en ' + CONFIG.sedes[sede].nombre,
-          '<p>¡Hola ' + esc_(primerNombre_(f.adulto)) + '! Ya están las fotos y videos de hoy de ' + esc_(fams[f.id].join(' y ')) + '.</p>' +
-          boton_(url, '📁 Ver y descargar las fotos de hoy', colorSede_(sede)) + boton_(urlCuenta_(), 'Abrir la app', '#555'), sede);
+          '<p>¡Hola ' + esc_(primerNombre_(f.adulto)) + '! Ya están las fotos y videos de hoy de ' + esc_(fams[f.id].join(' y ')) + '.</p>' + textosDe(f.id) +
+          boton_(urlCuenta_(), '📸 Ver las fotos y lo que contaron los profes', colorSede_(sede)) + boton_(url, '📁 Descargar las fotos (Drive)', '#555'), sede);
       } catch (e) { Logger.log(e); }
     });
   });
