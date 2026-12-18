@@ -11,7 +11,7 @@
  */
 
 const TZ = 'America/Argentina/Buenos_Aires';
-const HORAS_MAX_TURNO = 16;     // una entrada sin salida más vieja que esto se considera olvidada
+const HORAS_MAX_TURNO = 20;     // una entrada sin salida más vieja que esto se considera olvidada
 const PIN_ADMIN_INICIAL = '2026';
 
 const HOJAS = {
