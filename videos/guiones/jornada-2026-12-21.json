@@ -1,0 +1,21 @@
+{
+  "inicio": "rafaga",
+  "pregunta": "¿Cómo arrancó|la semana 2?",
+  "rafaga": ["dia6/vaso1.jpg", "dia6/arbol.jpg", "dia6/pileta.jpg", "dia6/bloques.jpg", "dia6/conos.jpg", "dia6/arbol-mesa.jpg", "dia6/vaso2.jpg", "dia6/dibujo-ronda.jpg"],
+  "ceja": "DÍA 6 · SEMANA 2",
+  "titulo": "Escuela de Verano|Aldea de Valle",
+  "fecha": "Lunes 21/12",
+  "portada": "dia6/vaso1.jpg",
+  "porToma": 1.4,
+  "momentos": [
+    { "etiqueta": "Arrancamos la semana 👋", "tomas": ["dia6/ronda.jpg"] },
+    { "etiqueta": "El vaso en la cabeza 💧", "tomas": ["dia6/vaso1.jpg", "dia6/vaso2.jpg"] },
+    { "etiqueta": "Juegos con conos 🎯", "tomas": ["dia6/conos.jpg"] },
+    { "etiqueta": "¡A la pileta! 💦", "tomas": ["dia6/pileta.jpg"] },
+    { "etiqueta": "Arbolitos de Navidad 🎄", "tomas": ["dia6/arbol-mesa.jpg", "dia6/arbol.jpg"] },
+    { "etiqueta": "Los más chiquitos 🧱", "tomas": ["dia6/sala.jpg", "dia6/bloques.jpg", "dia6/masa.jpg", "dia6/dibujo-ronda.jpg"] }
+  ],
+  "cierre": "¡SEMANA 2|EN MARCHA!",
+  "firma": "Escuela de Verano|Aldea de Valle",
+  "remate": "Jueves 24: solo mañana 🎄 traé fruta y adornos"
+}
