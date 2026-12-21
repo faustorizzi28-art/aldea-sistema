@@ -1649,7 +1649,7 @@ function accAnularPago_(d, sesion) {
 function recalcularInsc_(id) {
   const i = filas_('Inscripciones').filter(x => x.id === id)[0];
   // "pagado" se cuenta en pesos de efectivo: una transferencia cubre su monto menos el recargo
-  const pagado = filas_('Pagos').filter(p => p.inscripcionId === id).reduce((a, p) => a + ((p.acredita !== '' && p.acredita !== undefined ? Number(p.acredita) : Number(p.monto)) || 0), 0);
+  const pagado = filas_('Pagos').filter(p => p.inscripcionId === id && !/^Anulado/.test(String(p.medio))).reduce((a, p) => a + ((p.acredita !== '' && p.acredita !== undefined ? Number(p.acredita) : Number(p.monto)) || 0), 0);
   const total = Number(i.total) || 0;
   const estado = i.estado === 'Cancelada' ? 'Cancelada' : pagado >= total ? 'Pagada' : pagado > 0 ? 'Señada' : 'Pendiente';
   actualizar_('Inscripciones', i._fila, { pagado, saldo: total - pagado, estado });
@@ -1717,8 +1717,12 @@ function control_(sede, hoy) {
   // 3) Comprobantes de transferencia sin revisar
   filas_('Comprobantes').filter(c => c.estado === 'Pendiente' && enSede_(sede, c.sede)).forEach(c => {
     const t = c.fecha instanceof Date ? c.fecha : new Date(c.fecha), m = Number(c.monto) || 0;
-    const ya = pagos.filter(p => p.inscripcionId === c.inscripcionId).map(p => ({ fecha: iso_(p.fecha), monto: Number(p.monto) || 0, medio: p.medio }));
-    out.comprobantes.push({ id: c.id, chico: c.chico, sede: c.sede, monto: m, archivo: c.archivo, nota: c.nota, yaCargados: ya, posibleDuplicado: ya.some(p => Math.abs(p.monto - m) <= 1000),
+    // mira toda la familia: muchas veces se pagó por los hermanos juntos y se cargó a mano en el otro chico
+    const ya = pagos.filter(p => (p.inscripcionId === c.inscripcionId || (c.familiaId && p.familiaId === c.familiaId)) && !/^Anulado/.test(String(p.medio)))
+      .map(p => ({ fecha: iso_(p.fecha), monto: Number(p.monto) || 0, medio: p.medio + (p.inscripcionId !== c.inscripcionId ? ' (' + p.chico + ')' : '') }));
+    const ic = filas_('Inscripciones').filter(x => x.id === c.inscripcionId)[0];
+    const yaPagada = ic ? (Number(ic.total) || 0) - (Number(ic.pagado) || 0) <= 0 : false;
+    out.comprobantes.push({ id: c.id, chico: c.chico, sede: c.sede, monto: m, archivo: c.archivo, nota: c.nota, yaCargados: ya, yaPagada, posibleDuplicado: yaPagada || ya.some(p => Math.abs(p.monto - m) <= 1000),
       fecha: isNaN(t) ? String(c.fecha) : Utilities.formatDate(t, TZ, 'yyyy-MM-dd HH:mm'), horas: isNaN(t) ? 0 : Math.floor((Date.now() - t.getTime()) / 3600000) });
   });
 
@@ -2256,6 +2260,12 @@ function accRevisarComprobante_(d, sesion) {
     if (!d.aprobar) { actualizar_('Comprobantes', c._fila, { estado: 'Rechazado', revisadoPor: sesion.s, nota: limpio_(d.nota) }); return { estado: 'Rechazado' }; }
     const monto = Math.round(Number(d.monto) || Number(c.monto));
     const i = filas_('Inscripciones').filter(x => x.id === c.inscripcionId)[0];
+    if (!d.forzar) {
+      // Lo que más plata nos hizo perder: aprobar el comprobante de un pago que ya estaba cargado a mano
+      const ya = filas_('Pagos').filter(p => (p.inscripcionId === i.id || p.familiaId === i.familiaId) && !/^Anulado/.test(String(p.medio)) && Math.abs((Number(p.monto) || 0) - monto) <= 1000);
+      if (ya.length) throw new Error('Ojo: ' + ya[0].chico + ' ya tiene cargado un pago de ' + pesos_(Number(ya[0].monto) || 0) + ' del ' + fechaCorta_(ya[0].fecha) + '. Si es el mismo, tocá “Ya estaba cargado”. Si de verdad es otro pago, aprobalo desde Control con “Aprobar igual”.');
+      if ((Number(i.total) || 0) - (Number(i.pagado) || 0) <= 0) throw new Error(i.chico + ' ya tiene la inscripción pagada completa. Revisá si este comprobante ya estaba cargado antes de aprobarlo (desde Control, “Aprobar igual”).');
+    }
     agregar_('Pagos', { id: uid_(), fecha: hoy_(), inscripcionId: i.id, familiaId: i.familiaId, chico: i.chico, sede: i.sede, monto,
       medio: 'Transferencia', nota: 'Comprobante ' + c.id, cargadoPor: sesion.s, acredita: acreditaDe_(monto, 'Transferencia', (Number(i.total) || 0) - (Number(i.pagado) || 0), iso_(c.fecha)) });
     actualizar_('Comprobantes', c._fila, { estado: 'Aprobado', revisadoPor: sesion.s, monto });
@@ -2885,6 +2895,7 @@ function filas_(nombre) {
   MEMO_[nombre] = vals.slice(1).map((r, i) => {
     const o = { _fila: i + 2 };
     h.forEach((k, j) => { o[k] = r[j]; });
+    if (typeof o.id === 'number') o.id = String(o.id);   // códigos viejos que la planilla guardó como número
     return o;
   }).filter(o => o[h[0]] !== '');
   return MEMO_[nombre];
@@ -2980,7 +2991,12 @@ function distanciaM_(lat1, lng1, lat2, lng2) {
 }
 function formatoDist_(m) { return m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : m + ' m'; }
 function pesos_(n) { return '$' + Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
-function uid_() { return Utilities.getUuid().replace(/-/g, '').slice(0, 8).toUpperCase(); }
+function uid_() {
+  // Un código como 638812E5 o 10793236 la planilla lo convierte en número y después no se encuentra: se descarta
+  let id;
+  do { id = Utilities.getUuid().replace(/-/g, '').slice(0, 8).toUpperCase(); } while (/^[0-9]*E?[0-9]*$/.test(id));
+  return id;
+}
 function limpio_(v) { return String(v === undefined || v === null ? '' : v).trim().slice(0, 1000); }
 function normEmail_(v) { return String(v || '').trim().toLowerCase(); }
 function normNombre_(v) { return String(v || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' '); }
