@@ -1,0 +1,22 @@
+{
+  "inicio": "rafaga",
+  "pregunta": "¿Qué hicimos|en la semana 1?",
+  "rafaga": ["dia5/bigote.jpg", "dia2/pileta.jpg", "dia3/palmas.jpg", "dia4/corren.jpg", "dia5/mapas-grito.jpg", "dia2/masa1.jpg", "dia4/selfie-cancha.jpg", "dia3/tunel.jpg", "dia5/piratitas.jpg"],
+  "ceja": "SEMANA 1 · 14 AL 18/12",
+  "titulo": "Escuela de Verano|Aldea de Valle",
+  "fecha": "¡Mirá lo que hicimos!",
+  "portada": "dia5/bigote.jpg",
+  "porToma": 1.2,
+  "momentos": [
+    { "etiqueta": "Ronda de saludo 👋", "tomas": ["dia3/saludo.jpg", "dia3/palmas.jpg"] },
+    { "etiqueta": "¡A la pileta! 💦", "tomas": ["dia2/pileta.jpg", "dia3/pileta2.jpg"] },
+    { "etiqueta": "Fútbol y deportes ⚽", "tomas": ["dia3/futbol.mp4", "dia4/duelo1.jpg", "dia2/cancha.jpg"] },
+    { "etiqueta": "Juegos en equipo 🎯", "tomas": ["dia3/conos.jpg", "dia3/tunel.jpg", "dia4/corren.jpg"] },
+    { "etiqueta": "Arte con las manos 🎨", "tomas": ["dia2/masa1.jpg", "dia4/dibujo.jpg"] },
+    { "etiqueta": "Día pirata 🏴‍☠️", "tomas": ["dia5/grito-mapas.mp4", "dia5/bigote.jpg", "dia5/tesoro-mesa.jpg"] },
+    { "etiqueta": "Merienda y amigos 🍉", "tomas": ["dia4/merienda.jpg", "dia4/selfie-cancha.jpg"] }
+  ],
+  "cierre": "¡ARRANCÓ LA|SEMANA 2!",
+  "firma": "Escuela de Verano|Aldea de Valle",
+  "remate": "¿Se suman? 🙌"
+}
