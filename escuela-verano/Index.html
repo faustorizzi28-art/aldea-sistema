@@ -1353,8 +1353,8 @@ function pFichas(tipo) {
     } else {
       const conAlgo = vienen.filter(c => [c.alergias, c.medicacion, c.condiciones].some(x => x && !/^ningun/i.test(x)));
       html = `<h2 class="serif" style="font-size:30px;margin-top:16px">🩺 Salud · hoy</h2><p class="muted chico">${vienen.length} chicos hoy · ${conAlgo.length} con algo a tener en cuenta</p>
-        <input type="text" placeholder="Buscar chico…" oninput="document.querySelectorAll('.fsal').forEach(x=>x.hidden=!x.dataset.n.includes(this.value.toLowerCase()))" style="margin-bottom:6px">` +
-        vienen.sort((a, b) => (conAlgo.includes(b) - conAlgo.includes(a)) || a.nombre.localeCompare(b.nombre)).map(c => `<div class="card fsal" data-n="${esc(c.nombre.toLowerCase())}" style="${conAlgo.includes(c) ? 'border-left:5px solid var(--mal)' : ''}">
+        <input type="text" placeholder="Buscar chico…" oninput="document.querySelectorAll('.fsal').forEach(x=>x.hidden=!x.dataset.n.includes(plano(this.value)))" style="margin-bottom:6px">` +
+        vienen.sort((a, b) => (conAlgo.includes(b) - conAlgo.includes(a)) || a.nombre.localeCompare(b.nombre)).map(c => `<div class="card fsal" data-n="${esc(plano(c.nombre))}" style="${conAlgo.includes(c) ? 'border-left:5px solid var(--mal)' : ''}">
           <div class="fila"><h3 class="crece" style="margin:0">${esc(c.nombre)}</h3><span class="chip">${esc(nGrupo(c.grupo))}</span></div>
           <table class="t" style="margin-top:6px">${[['Alergias', c.alergias], ['Medicación', c.medicacion], ['A tener en cuenta', c.condiciones], ['Obra social', c.obraSocial], ['Emergencia', c.emergencia], ['Adulto', c.adulto]].filter(x => x[1] && String(x[1]).trim()).map(x => `<tr><td class="muted" style="width:120px">${x[0]}</td><td>${esc(x[1])}</td></tr>`).join('')}</table>
           ${c.whatsapp ? `<a class="btn xs wa" style="margin-top:8px" target="_blank" href="${wa(c.whatsapp, 'Hola, te escribimos de la escuela de verano por ' + c.nombre + '.')}">💬 Familia</a>` : ''}</div>`).join('');
@@ -1709,9 +1709,12 @@ function aInsc() {
   listaInsc();
 }
 function inscFiltradas() {
-  const q = FI.q.toLowerCase();
+  const q = plano(FI.q);
   return A.inscripciones.filter(i => (!FI.estado || i.estado === FI.estado) && (!FI.grupo || i.grupo === FI.grupo) && (!FI.vigentes || i.hasta >= A.hoy) &&
-    (!q || (i.chico + ' ' + i.adulto + ' ' + i.email + ' ' + i.id).toLowerCase().includes(q)));
+    (!q || plano(i.chico + ' ' + i.adulto + ' ' + i.email + ' ' + i.id).includes(q)));
+}
+function plano(t) {
+  return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 }
 function listaInsc() {
   const L = inscFiltradas();
