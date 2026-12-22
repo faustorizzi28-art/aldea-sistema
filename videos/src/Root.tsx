@@ -19,6 +19,8 @@ import { Alerta, GuionAlerta, duracionAlerta } from "./Alerta";
 import { Jornada, GuionJornada, duracionJornada } from "./Jornada";
 import jornada from "../guiones/jornada-2026-12-14.json";
 import alerta from "../guiones/alerta-reunion.json";
+import { JornadaPro, GuionJornadaPro, duracionJornadaPro } from "./JornadaPro";
+import jornadaPro from "../guiones/jornada-2026-12-22.json";
 
 // Acá se "registran" los videos. Cada <Composition> aparece en el Estudio.
 export const RemotionRoot: React.FC = () => {
@@ -118,6 +120,16 @@ export const RemotionRoot: React.FC = () => {
       durationInFrames={duracionJornada(jornada as GuionJornada)}
       defaultProps={jornada as GuionJornada}
       calculateMetadata={({ props }) => ({ durationInFrames: duracionJornada(props) })}
+    />
+    <Composition
+      id="JornadaPro"
+      component={JornadaPro}
+      width={ANCHO}
+      height={ALTO}
+      fps={FPS}
+      durationInFrames={duracionJornadaPro(jornadaPro as GuionJornadaPro)}
+      defaultProps={jornadaPro as GuionJornadaPro}
+      calculateMetadata={({ props }) => ({ durationInFrames: duracionJornadaPro(props) })}
     />
     </>
   );

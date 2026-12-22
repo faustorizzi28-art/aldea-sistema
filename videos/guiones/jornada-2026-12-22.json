@@ -1,0 +1,22 @@
+{
+  "ceja": "DÍA 7",
+  "fecha": "Martes 22/12",
+  "pregunta": "¿Qué pasó|hoy en la Aldea?",
+  "pila": ["dia7/ronda.jpg", "dia7/pelotas.jpg", "dia7/yoga.jpg", "dia7/pileta2.jpg", "dia7/amigas.jpg", "dia7/cumple.jpg"],
+  "momentos": [
+    { "etiqueta": "Arrancamos con todo", "emoji": "🙌", "tomas": ["dia7/ronda.jpg", { "src": "dia7/arco.jpg", "h": true }] },
+    { "etiqueta": "Juegos en la cancha", "emoji": "⚽", "collage": true, "tomas": ["dia7/pelotas.jpg", "dia7/aros.jpg"] },
+    { "etiqueta": "Partidito", "emoji": "🏃", "tomas": ["dia7/futbol.mp4"], "pulsos": 3 },
+    { "etiqueta": "Yoga y relax", "emoji": "🧘", "collage": true, "tomas": ["dia7/yoga.jpg", "dia7/amigas.jpg"] },
+    { "etiqueta": "¡A la pileta!", "emoji": "💦", "tomas": ["dia7/pileta2.jpg", { "src": "dia7/pulgares.jpg", "h": true }] },
+    { "etiqueta": "Los fideos al agua", "emoji": "🏊", "collage": true, "tomas": [{ "src": "dia7/fideos1.jpg", "h": true }, { "src": "dia7/fideos2.jpg", "h": true }] },
+    { "etiqueta": "¡Hoy hubo cumple!", "emoji": "🎂", "confeti": true, "tomas": [{ "src": "dia7/cumple-grupo.jpg", "h": true }, "dia7/cumple.jpg", "dia7/cumple-sonrisa.jpg"], "pulsos": 7 }
+  ],
+  "cuenta": {
+    "numero": 2,
+    "titulo": "Para la jornada navideña faltan",
+    "items": ["📅 Jueves 24 · solo turno mañana", "🍎 Traé una fruta para la ensalada", "🎅 Si querés, vení navideño"]
+  },
+  "cierre": "¡QUÉ DÍA|DE VERANO!",
+  "firma": "Escuela de Verano|Aldea de Valle"
+}
