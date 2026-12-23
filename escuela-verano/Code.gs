@@ -2728,6 +2728,7 @@ function tareaDiaria() {
   const hoy = hoy_();
   if (!config_().preciosActualizados) try { actualizarPreciosNuevos(false); } catch (e) { Logger.log(e); }
   if (!config_().sala23) try { moverASala23(); } catch (e) { Logger.log(e); }
+  try { limpiarDuplicados(); } catch (e) { Logger.log(e); }   // anula inscripciones repetidas (mismo chico, mismos días, sin pagos)
   if (hoy <= '2026-12-31') try { respetarPromoPagadaATiempo(); } catch (e) { Logger.log(e); }   // corrección de la promo: revisa todos los días de diciembre
   const fams = {}; filas_('Familias').forEach(f => { fams[f.id] = f; });
   const todas = filas_('Inscripciones').filter(i => i.estado !== 'Cancelada');

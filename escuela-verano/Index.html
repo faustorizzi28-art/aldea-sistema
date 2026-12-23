@@ -1708,7 +1708,7 @@ function formPago(id) {
 let FI = { q: '', estado: '', grupo: '', vigentes: true };
 function aInsc() {
   $('#adCuerpo').innerHTML = `<div class="card"><div class="grid2"><div><label>Buscar</label><input type="text" id="fq" value="${esc(FI.q)}" placeholder="Chico, familia, mail…" oninput="FI.q=this.value;listaInsc()"></div>
-    <div class="grid2"><div><label>Estado</label><select onchange="FI.estado=this.value;listaInsc()"><option value="">Todos</option>${PUB.estados.map(e => `<option ${e === FI.estado ? 'selected' : ''}>${e}</option>`).join('')}</select></div>
+    <div class="grid2"><div><label>Estado</label><select onchange="FI.estado=this.value;listaInsc()"><option value="">Todos (sin canceladas)</option>${PUB.estados.map(e => `<option ${e === FI.estado ? 'selected' : ''}>${e}</option>`).join('')}</select></div>
     <div><label>Grupo</label><select onchange="FI.grupo=this.value;listaInsc()"><option value="">Todos</option>${PUB.grupos.map(g => `<option value="${g.id}" ${g.id === FI.grupo ? 'selected' : ''}>${esc(g.nombre)}</option>`).join('')}</select></div></div></div>
     <div class="fila" style="margin-top:10px"><label class="opcion ${FI.vigentes ? 'on' : ''}" style="margin:0"><input type="checkbox" ${FI.vigentes ? 'checked' : ''} onchange="FI.vigentes=this.checked;aInsc()"><span>Solo con días por delante</span></label>
     <button class="btn sm claro" onclick="exportarCSV()">⬇ Exportar planilla</button>${A.planilla ? `<a class="btn sm claro" target="_blank" href="${A.planilla}">Abrir Google Sheet</a>` : ''}</div></div>
@@ -1717,7 +1717,7 @@ function aInsc() {
 }
 function inscFiltradas() {
   const q = plano(FI.q);
-  return A.inscripciones.filter(i => (!FI.estado || i.estado === FI.estado) && (!FI.grupo || i.grupo === FI.grupo) && (!FI.vigentes || i.hasta >= A.hoy) &&
+  return A.inscripciones.filter(i => (FI.estado ? i.estado === FI.estado : i.estado !== 'Cancelada') && (!FI.grupo || i.grupo === FI.grupo) && (!FI.vigentes || i.hasta >= A.hoy) &&
     (!q || plano(i.chico + ' ' + i.adulto + ' ' + i.email + ' ' + i.id).includes(q)));
 }
 function plano(t) {
