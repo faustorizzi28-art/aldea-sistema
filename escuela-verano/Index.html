@@ -1459,7 +1459,8 @@ function aControl() {
   const deu = C.deudores.map(i => `<div class="lista-item"><div class="crece"><b>${esc(i.chico)}</b> <span class="muted chico">${esc(i.adulto)}</span><div class="muted chico">${i.evento ? '🎉 ' + esc(i.evento) + ' · ' : ''}${i.vino ? `<b style="color:var(--mal)">vino ${i.vino} día${i.vino > 1 ? 's' : ''}</b> · ` : ''}empezó ${fCorta(i.desde)} · pagó ${pesos(i.pagado)} de ${pesos(i.total)}${nomS(i.sede)}</div>${i.atrasado ? `<div class="chico" style="color:var(--mal)">Ya usó ${i.diasPasados} días y no los cubre: le faltan <b>${pesos(i.atrasado)}</b> de lo que ya pasó</div>` : ''}</div>
       <b>${pesos(i.saldo)}</b>${cont ? '' : `<div class="fila" style="gap:4px"><button class="btn xs" onclick="formPago('${i.id}')">Pago</button>${i.wa ? `<a class="btn xs wa" target="_blank" href="${esc(i.wa)}">WA</a>` : ''}</div>`}</div>`).join('');
   const prox = C.proximos.length ? `<details style="margin-top:8px"><summary class="muted chico" style="cursor:pointer">Empiezan en 3 días y deben (${C.proximos.length})</summary>${C.proximos.map(i => `<div class="lista-item"><div class="crece"><b>${esc(i.chico)}</b><div class="muted chico">empieza ${fCorta(i.desde)}${nomS(i.sede)}</div></div><b>${pesos(i.saldo)}</b>${cont ? '' : `<button class="btn xs" onclick="formPago('${i.id}')">Pago</button>${i.wa ? `<a class="btn xs wa" target="_blank" href="${esc(i.wa)}">WA</a>` : ''}`}</div>`).join('')}</details>` : '';
-  const inc = C.inconsistencias.map((x, k) => `<div class="lista-item"><div class="crece">${esc(x.texto)}</div>${cont ? '' : `<div class="fila" style="gap:4px;flex-direction:column">
+  const pagosInc = x => !x.pagos || !x.pagos.length || cont ? '' : `<div style="margin-top:6px">${x.pagos.map(p => `<div class="fila" style="gap:8px;align-items:center;padding:4px 0;border-top:1px dashed #ddd"><span class="crece chico"><b>${pesos(p.monto)}</b> · ${fCorta(p.fecha)} · ${esc(p.medio)}${p.nota ? ' · ' + esc(p.nota) : ''}</span><button class="btn xs mal" onclick="anularRapido(this,'${p.id}')">Anular</button></div>`).join('')}</div>`;
+  const inc = C.inconsistencias.map((x, k) => `<div class="lista-item"><div class="crece">${esc(x.texto)}${pagosInc(x)}</div>${cont ? '' : `<div class="fila" style="gap:4px;flex-direction:column">
       ${x.recalcular ? `<button class="btn xs" onclick="ctrlAccion(this,'recalcularInsc',{inscripcionId:'${x.id}'},'Recalculado ✓')">Corregir</button>` : ''}
       ${x.id && A.inscripciones.some(i => i.id === x.id) ? `<button class="btn xs claro" onclick="fichaAdmin('${x.id}')">Ver ficha</button>` : ''}
       ${x.clave ? `<button class="btn xs claro" onclick="formCtrlOk('inc',${k})">Está bien</button>` : ''}</div>`}</div>`).join('');
@@ -1477,6 +1478,10 @@ function aControl() {
       (transf || '<p class="muted">Todas confirmadas. 👌</p>') + (C.transferencias.length > 1 ? `<button class="btn claro full" style="margin-top:8px" onclick="if(confirm('¿Ya viste en el banco las ${C.transferencias.length} transferencias (${pesos(C.totales.transferencias)})? Se marcan todas como confirmadas.'))ctrlAccion(this,'controlarPagos',{ids:${JSON.stringify(C.transferencias.map(p => p.id)).replace(/"/g, '&quot;')}},'Confirmadas ✓')">Ya las vi todas en el banco (${C.transferencias.length})</button>` : ''))}
     ${sec('cInc', '⚠️ Números que no cierran', C.inconsistencias.length, 'Pagos repetidos, saldos mal calculados, pagos de más, descuentos grandes, inscripciones en $0. Corregilo o, si está bien, dejá escrito por qué.' + (C.revisados ? ` (${C.revisados} ya revisados)` : ''), inc || '<p class="muted">Todo cierra. 👌</p>')}`;
   if (window._ctrlQ) filtrarCtrl(window._ctrlQ);
+}
+function anularRapido(btn, pagoId) {
+  if (!confirm('¿Anular este pago? Queda en la planilla como "Anulado: cargado dos veces" y deja de sumar.')) return;
+  conBoton(btn, async () => { await api('anularPago', { pagoId, motivo: 'Cargado dos veces' }, 'admin'); toast('Pago anulado ✓'); await adminCargar('control'); });
 }
 function filtrarCtrl(t) {
   window._ctrlQ = t; const q = plano(t);

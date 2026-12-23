@@ -1801,6 +1801,8 @@ function control_(sede, hoy) {
   // 6) Números que no cierran
   const inc = (tipo, clave, texto, extra) => { if (clave && visto(clave)) { out.revisados++; return; } out.inconsistencias.push(Object.assign({ tipo, clave, texto }, extra || {})); };
   const sumaPorInsc = {};
+  const pagosDe = id => pagos.filter(p => p.inscripcionId === id).sort((x, y) => iso_(x.fecha) < iso_(y.fecha) ? -1 : 1)
+    .map(p => ({ id: p.id, fecha: iso_(p.fecha), monto: Number(p.monto) || 0, medio: p.medio, nota: p.nota || '' }));
   pagosT.forEach(p => { sumaPorInsc[p.inscripcionId] = (sumaPorInsc[p.inscripcionId] || 0) + acr(p); });
   insc.forEach(i => {
     const r = i.raw, suma = sumaPorInsc[i.id] || 0, total = Number(r.total) || 0;
@@ -1810,10 +1812,10 @@ function control_(sede, hoy) {
     if (r.estado !== 'Cancelada' && total - suma < 0) {
       const hs = activas.filter(h => h.familiaId === i.familiaId && h.id !== i.id && h.saldo > 0);
       inc('aFavor', 'aFavor|' + i.id, i.chico + ': tiene ' + pesos_(suma - total) + ' cargados de más (total ' + pesos_(total) + ', pagos ' + pesos_(suma) + '). ' +
-        (hs.length ? '¿El pago era de ' + hs.map(h => h.chico.split(' ')[0] + ' (debe ' + pesos_(h.saldo) + ')').join(' o ') + '? Anulalo acá y cargalo en el hermano.' : 'Puede ser un pago cargado dos veces: fijate en el banco. Si de verdad pagó de más, devolverlo o dejarlo a favor.'), { id: i.id });
+        (hs.length ? '¿El pago era de ' + hs.map(h => h.chico.split(' ')[0] + ' (debe ' + pesos_(h.saldo) + ')').join(' o ') + '? Anulalo acá y cargalo en el hermano.' : 'Puede ser un pago cargado dos veces: fijate en el banco. Si de verdad pagó de más, devolverlo o dejarlo a favor.'), { id: i.id, pagos: pagosDe(i.id) });
     }
     if (r.estado === 'Cancelada' && suma > 0)
-      inc('cancelada', 'cancelada|' + i.id, i.chico + ': inscripción cancelada con ' + pesos_(suma) + ' cobrados. ¿Se devolvió o se pasó a otra inscripción?', { id: i.id });
+      inc('cancelada', 'cancelada|' + i.id, i.chico + ': inscripción cancelada con ' + pesos_(suma) + ' cobrados. ¿Se devolvió o se pasó a otra inscripción?', { id: i.id, pagos: pagosDe(i.id) });
     if (r.estado !== 'Cancelada' && !esEvento_(r) && total <= 0)
       inc('cero', 'cero|' + i.id, i.chico + ': inscripción en $0. ¿Es una beca o falta poner el precio?', { id: i.id });
     const sub = Number(r.subtotal) || 0, desc = Number(r.descuento) || 0;
@@ -1829,7 +1831,7 @@ function control_(sede, hoy) {
   });
   Object.keys(dup).forEach(k => {
     const ps = dup[k]; if (ps.length < 2) return;
-    inc('duplicado', 'duplicado|' + ps.map(p => p.id).join(','), ps[0].chico + ': ' + ps.length + ' pagos iguales de ' + pesos_(Number(ps[0].monto) || 0) + ' el ' + fechaCorta_(iso_(ps[0].fecha)) + ' (' + ps.map(p => p.medio).join(', ') + '). ¿Se cargó dos veces?', { id: ps[0].inscripcionId });
+    inc('duplicado', 'duplicado|' + ps.map(p => p.id).join(','), ps[0].chico + ': ' + ps.length + ' pagos iguales de ' + pesos_(Number(ps[0].monto) || 0) + ' el ' + fechaCorta_(iso_(ps[0].fecha)) + ' (' + ps.map(p => p.medio).join(', ') + '). ¿Se cargó dos veces?', { id: ps[0].inscripcionId, pagos: pagosDe(ps[0].inscripcionId) });
   });
 
   out.totales = {
