@@ -1201,19 +1201,22 @@ function pintarLista() {
   const pres = L.filter(c => ['presente', 'tarde'].includes(itemAs(c).estado)).length;
   const pend = Object.keys(AS.cambios).length;
   const noVan = L.filter(c => avisoNoVa(c) && !itemAs(c).estado);
+  const deben = L.filter(c => c.debe && ['presente', 'tarde'].includes(itemAs(c).estado));
   const faltan = AS.fecha === PR.hoy ? L.filter(c => !itemAs(c).estado && !avisoNoVa(c)) : [];
   $('#asisLista').innerHTML = `<div class="fila" style="margin:14px 0 4px"><b class="crece">${pres} de ${L.length} presentes</b><button class="btn xs claro" onclick="todosPresentes()">Todos presentes</button></div>
+    ${deben.length ? `<div class="banner" style="background:#FDE2DF;color:#8A1F14">💸 <b>Vinieron y adeudan:</b> ${deben.map(c => esc(c.nombre)).join(', ')}. Recurrí o avisá a administración, no le digas nada a la familia.
+      ${(sede(AS.sede) || {}).whatsapp ? `<a class="btn xs wa" style="margin-left:6px" target="_blank" href="${wa((sede(AS.sede) || {}).whatsapp, 'Hola! Hoy ' + fCorta(AS.fecha) + ' vinieron y figuran con deuda: ' + deben.map(c => c.nombre + ' (' + nGrupo(c.grupo) + ')').join(', ') + '.')}">Avisar a administración</a>` : ''}</div>` : ''}
     ${noVan.length ? `<div class="banner" style="background:#E2ECF7;color:#1C4C7A">🏠 <b>Avisaron que no vienen:</b> ${noVan.map(c => esc(c.nombre)).join(', ')} <button class="btn xs claro" style="margin-left:6px" onclick="confirmarAusentes()">Marcarlos ausentes</button></div>` : ''}
     ${faltan.length && pres ? `<details class="card" style="padding:10px 14px"><summary><b>⏳ Faltan llegar ${faltan.length}</b> <span class="muted chico">(sin aviso de la familia)</span></summary>
       ${faltan.map(c => `<div class="lista-item"><span class="crece">${esc(c.nombre)} <span class="muted chico">${esc(nGrupo(c.grupo))}</span></span><a class="btn xs wa" target="_blank" href="${wa(c.whatsapp, 'Hola ' + (c.adulto || '').split(' ')[0] + ', te escribimos de la escuela de verano. ¿' + c.nombre.split(' ')[0] + ' viene hoy?')}">Preguntar</a></div>`).join('')}</details>` : ''}
     <div class="card" style="padding:4px 14px">${L.map(c => { const it = itemAs(c);
-      const badges = [c.alergias && !/^ningun/i.test(c.alergias) ? '⚠️' : '', c.medicacion && !/^ningun/i.test(c.medicacion) ? '💊' : '', c.condiciones ? '❗' : '', c.sabeNadar === 'No' ? '🚫🏊' : c.sabeNadar === 'Un poco' ? '🏊?' : '', c.autorizaFotos === 'No' ? '📵' : '', c.saldo > 0 ? '💸' : ''].filter(Boolean).join(' ') + (c.apto === 'Entregado' ? '' : ' <span class="chip mal" style="padding:1px 7px;font-size:11px">🩺 sin apto</span>');
+      const badges = [c.alergias && !/^ningun/i.test(c.alergias) ? '⚠️' : '', c.medicacion && !/^ningun/i.test(c.medicacion) ? '💊' : '', c.condiciones ? '❗' : '', c.sabeNadar === 'No' ? '🚫🏊' : c.sabeNadar === 'Un poco' ? '🏊?' : '', c.autorizaFotos === 'No' ? '📵' : ''].filter(Boolean).join(' ') + (c.debe ? ' <span class="chip mal" style="padding:1px 7px;font-size:11px">💸 adeuda</span>' : '') + (c.apto === 'Entregado' ? '' : ' <span class="chip mal" style="padding:1px 7px;font-size:11px">🩺 sin apto</span>');
       const avs = (c.avisos || []).map(a => `<span class="chip ${a.tipo === 'No va' ? 'info' : 'aviso'}" style="margin-top:4px">🏠 ${esc(a.tipo)}${a.detalle ? ': ' + esc(a.detalle) : ''}</span>`).join(' ');
       return `<div class="lista-item"><div class="crece" onclick="fichaChico('${c.chicoId}')" style="cursor:pointer"><b>${esc(c.nombre)}</b> <span class="chico">${badges}</span>
         <div class="muted chico">${c.edad} años · ${esc(c.turno)}${it.llegada ? ' · llegó ' + esc(it.llegada) : ''}${it.retiradoPor ? ' · 👋 ' + esc(it.retiradoPor) + ' ' + esc(it.retiro) : ''}</div>${avs}</div>
         <div class="asis">${[['p', 'presente', 'P'], ['t', 'tarde', 'T'], ['a', 'ausente', 'A']].map(([cl, e, l]) => `<button class="${cl} ${it.estado === e ? 'on' : ''}" onclick="marcarAs('${c.chicoId}','${e}')">${l}</button>`).join('')}
         <button title="Retiro" onclick="retiro('${c.chicoId}')">👋</button></div></div>`; }).join('')}</div>
-    <p class="muted chico">🩺 sin apto físico entregado · ⚠️ alergia · 💊 medicación · ❗ a tener en cuenta · 🚫🏊 no sabe nadar · 📵 sin fotos${puede('plata') ? ' · 💸 saldo pendiente' : ''} · 🏠 aviso de la familia. Tocá el nombre para ver la ficha.</p>
+    <p class="muted chico">🩺 sin apto físico entregado · ⚠️ alergia · 💊 medicación · ❗ a tener en cuenta · 🚫🏊 no sabe nadar · 📵 sin fotos · 💸 adeuda: avisar a administración · 🏠 aviso de la familia. Tocá el nombre para ver la ficha.</p>
     <div style="height:10px"></div>
     <div class="presu"><div class="crece"><small>${pend ? pend + ' cambios sin guardar' : 'Todo guardado'}</small><div class="monto">${pres}/${L.length}</div></div><button class="btn acento" ${pend ? '' : 'disabled'} onclick="guardarAs(this)">Guardar</button></div>`;
 }
@@ -1222,6 +1225,7 @@ function marcarAs(id, estado) {
   const nuevo = it.estado === estado ? '' : estado;
   AS.cambios[id] = Object.assign({}, AS.cambios[id], { estado: nuevo, llegada: nuevo && nuevo !== 'ausente' ? (it.llegada || ahoraHora()) : '' });
   pintarLista();
+  if (c.debe && (nuevo === 'presente' || nuevo === 'tarde')) toast('💸 ' + c.nombre + ' adeuda: avisá a administración.', true);
 }
 function avisoNoVa(c) { return (c.avisos || []).some(a => a.tipo === 'No va'); }
 function confirmarAusentes() { LISTA.chicos.forEach(c => { if (avisoNoVa(c) && !itemAs(c).estado) AS.cambios[c.chicoId] = Object.assign({}, AS.cambios[c.chicoId], { estado: 'ausente', llegada: '', nota: itemAs(c).nota || 'Avisó la familia' }); }); pintarLista(); }

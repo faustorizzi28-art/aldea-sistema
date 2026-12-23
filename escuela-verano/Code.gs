@@ -1216,7 +1216,7 @@ function accLista_(d, sesion) {
     else if (mios.indexOf(grupo) < 0) throw new Error('Ese grupo no está a tu cargo. El coordinador ve todos.');
   }
   const r = listaDelDia_(sede, d.fecha || hoy_(), grupo);
-  if (!puede_(p, 'plata')) r.chicos.forEach(c => { delete c.saldo; });
+  r.chicos.forEach(c => { c.debe = c.saldo > 0; if (!puede_(p, 'plata')) delete c.saldo; });   // los profes ven que debe, no cuánto
   r.gruposPermitidos = puede_(p, 'asistenciaTodos') || !mios.length ? gruposSede_(sede).map(g => g.id) : mios;
   return r;
 }
