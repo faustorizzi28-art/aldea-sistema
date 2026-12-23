@@ -429,6 +429,7 @@ function onOpen() {
     .addItem('🔗 Ver los links de la app', 'menuLinks')
     .addItem('📬 Correr el aviso diario ahora', 'tareaDiaria')
     .addItem('🧮 Recalcular saldos', 'recalcularTodo')
+    .addItem('🧹 Anular inscripciones duplicadas', 'limpiarDuplicados')
     .addToUi();
 }
 
@@ -770,7 +771,7 @@ function ocupacion_(sedeId) {
   const out = {};
   filas_('Inscripciones').forEach(i => {
     if (i.sede !== sedeId || i.estado === 'Cancelada' || esEvento_(i)) return;
-    String(i.dias || '').split(',').filter(Boolean).forEach(dia => {
+    diasInsc_(i).filter(Boolean).forEach(dia => {
       out[i.grupo + '|' + dia] = (out[i.grupo + '|' + dia] || 0) + 1;
       out['chico|' + i.chicoId + '|' + dia] = 1;
     });
@@ -975,7 +976,7 @@ function accGuardarChicoFamilia_(d, sesion) {
 
 function inscPublica_(i) {
   const total = Number(i.total) || 0, pagado = Number(i.pagado) || 0;
-  const dias = String(i.dias || '').split(',').filter(Boolean), hoy = hoy_();
+  const dias = diasInsc_(i).filter(Boolean), hoy = hoy_();
   return {
     id: i.id, familiaId: i.familiaId, chicoId: i.chicoId, chico: i.chico, sede: i.sede, grupo: i.grupo, modalidad: i.modalidad, turno: i.turno, extras: i.extras,
     dias, desde: iso_(i.fechaInicio), hasta: iso_(i.fechaFin), total, pagado, saldo: total - pagado, estado: i.estado,
@@ -1236,7 +1237,7 @@ function listaDelDia_(sede, fecha, grupo) {
   const vistos = {}, out = [];
   filas_('Inscripciones').forEach(i => {
     if (i.sede !== sede || i.estado === 'Cancelada' || vistos[i.chicoId] || esEvento_(i)) return;
-    if (String(i.dias || '').split(',').indexOf(fecha) < 0) return;
+    if (diasInsc_(i).indexOf(fecha) < 0) return;
     if (grupo !== 'todos' && (Array.isArray(grupo) ? grupo.indexOf(i.grupo) < 0 : i.grupo !== grupo)) return;
     vistos[i.chicoId] = 1;
     const c = chicos[i.chicoId] || {}, f = fams[i.familiaId] || {}, a = asis[i.chicoId] || {};
@@ -1481,7 +1482,7 @@ function accAvisar_(d, sesion) {
   if (TIPOS_AVISO.indexOf(d.tipo) < 0) throw new Error('Elegí qué querés avisar.');
   const fecha = iso_(d.fecha);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || fecha < hoy) throw new Error('Elegí un día de hoy en adelante.');
-  const insc = filas_('Inscripciones').filter(i => i.chicoId === c.id && i.estado !== 'Cancelada' && String(i.dias || '').split(',').indexOf(fecha) >= 0)[0];
+  const insc = filas_('Inscripciones').filter(i => i.chicoId === c.id && i.estado !== 'Cancelada' && diasInsc_(i).indexOf(fecha) >= 0)[0];
   if (!insc) throw new Error(c.nombre + ' no tiene escuela ese día.');
   if (d.tipo !== 'No va' && !limpio_(d.detalle)) throw new Error(d.tipo === 'Lo retira otra persona' ? 'Escribí nombre y DNI de quien lo retira.' : 'Escribí la hora.');
   const datos = { creado: new Date(), fecha, sede: insc.sede, grupo: insc.grupo, chicoId: c.id, chico: c.nombre, familiaId: fam.id, tipo: d.tipo, detalle: limpio_(d.detalle), estado: 'activo' };
@@ -1657,6 +1658,48 @@ function recalcularInsc_(id) {
 }
 
 function recalcularTodo() { filas_('Inscripciones').forEach(i => recalcularInsc_(i.id)); }
+
+/** Días de una inscripción como ['2026-12-14', ...]. Si es de un solo día, la planilla lo guarda como fecha: se pasa a texto. */
+function diasInsc_(i) {
+  const d = i && i.dias;
+  if (d instanceof Date) return [iso_(d)];
+  return String(d || '').split(',').map(x => x.trim()).filter(Boolean);
+}
+
+/**
+ * Anula las inscripciones repetidas: mismo chico con días que se pisan.
+ * Se queda con la que tiene pagos (o, si ninguna tiene, con la primera que se cargó) y cancela las otras sin pagos.
+ * Si dos repetidas tienen pagos, no toca nada y la deja en el informe para revisarla a mano.
+ */
+function limpiarDuplicados() {
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  const anuladas = [], revisar = [];
+  try {
+    const pagos = {}; filas_('Pagos').forEach(p => { if (!/^Anulado/.test(String(p.medio))) pagos[p.inscripcionId] = (pagos[p.inscripcionId] || 0) + (Number(p.monto) || 0); });
+    const porChico = {};
+    filas_('Inscripciones').forEach(i => {
+      if (i.estado === 'Cancelada' || esEvento_(i) || !i.chicoId) return;
+      (porChico[i.chicoId] = porChico[i.chicoId] || []).push(i);
+    });
+    Object.keys(porChico).forEach(cid => {
+      const lista = porChico[cid].sort((a, b) => (pagos[b.id] ? 1 : 0) - (pagos[a.id] ? 1 : 0) || new Date(a.creado) - new Date(b.creado));
+      const quedan = [];
+      lista.forEach(i => {
+        const dias = diasInsc_(i);
+        const pisa = quedan.filter(k => diasInsc_(k).some(x => dias.indexOf(x) >= 0))[0];
+        if (!pisa) { quedan.push(i); return; }
+        if (pagos[i.id]) { revisar.push(i.chico + ' (' + i.id + ' y ' + pisa.id + ')'); quedan.push(i); return; }
+        actualizar_('Inscripciones', i._fila, { estado: 'Cancelada', saldo: 0,
+          notas: 'Duplicada de ' + pisa.id + ', anulada el ' + fechaCorta_(hoy_()) + (i.notas ? ' · ' + i.notas : '') });
+        anuladas.push(i.chico + ' · ' + i.id + ' (' + pesos_(Number(i.total) || 0) + '), queda ' + pisa.id);
+      });
+    });
+  } finally { lock.releaseLock(); }
+  const txt = (anuladas.length ? 'Anuladas ' + anuladas.length + ':\n' + anuladas.join('\n') : 'No había inscripciones duplicadas.') +
+    (revisar.length ? '\n\nRepetidas con pagos en las dos (revisar a mano):\n' + revisar.join('\n') : '');
+  try { SpreadsheetApp.getUi().alert('Limpiar duplicados', txt, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) { Logger.log(txt); }
+  return { anuladas, revisar };
+}
 
 // ======== CONTROL DE CUENTAS (que no se escape un peso) ========
 /**
@@ -1869,14 +1912,14 @@ function accEditarPlanInsc_(d, sesion) {
   if (!pub) throw new Error('No encuentro la sede.');
   const P = pub.precios;
   if (!P.turnos.some(t => t.id === d.turno)) throw new Error('Elegí un turno.');
-  const actuales = String(i.dias || '').split(',').filter(Boolean);
+  const actuales = diasInsc_(i).filter(Boolean);
   // La administración puede cambiar los días (sumar o sacar semanas y días sueltos)
   const validos = {}; pub.semanas.forEach(w => w.dias.forEach(x => { validos[x] = 1; }));
   const cambiaDias = Array.isArray(d.dias);
   const dias = cambiaDias ? d.dias.filter((x, k, a) => validos[x] && a.indexOf(x) === k).sort() : actuales;
   if (cambiaDias && !dias.length) throw new Error('Elegí al menos un día.');
   if (cambiaDias) {
-    const otras = {}; filas_('Inscripciones').forEach(x => { if (x.id !== i.id && x.chicoId === i.chicoId && x.estado !== 'Cancelada' && !esEvento_(x)) String(x.dias || '').split(',').forEach(y => { otras[y] = 1; }); });
+    const otras = {}; filas_('Inscripciones').forEach(x => { if (x.id !== i.id && x.chicoId === i.chicoId && x.estado !== 'Cancelada' && !esEvento_(x)) diasInsc_(x).forEach(y => { otras[y] = 1; }); });
     const rep = dias.filter(x => otras[x]);
     if (rep.length) throw new Error(i.chico + ' ya está inscripto en otra inscripción el ' + rep.map(fechaCorta_).join(', ') + '.');
   }
@@ -2351,7 +2394,7 @@ function actualizarPreciosNuevos(avisar) {
   Object.keys(grupos).forEach(k => {
     const g = grupos[k].sort((a, b) => (a._fila - b._fila)), i0 = g[0], sede = CONFIG.sedes[i0.sede];
     if (!sede) return;
-    const P = sede.precios, dias = String(i0.dias || '').split(',').filter(Boolean);
+    const P = sede.precios, dias = diasInsc_(i0).filter(Boolean);
     const t = P.turnos.filter(x => x.nombre === i0.turno || x.id === i0.turno)[0];
     if (!t || !dias.length) return;
     const pub = accPublico_().sedes.filter(x => x.id === i0.sede)[0];
@@ -2430,7 +2473,7 @@ function salidaDe_(i, fecha) {
 /** Reglamento: pasados 15 minutos de la salida se cobra la post-hora (un cargo por chico y por día). */
 function cargoRetiroTarde_(sede, fecha, chicoId, horaRetiro) {
   if (!CONFIG.cobrarRetiroTarde) return;
-  const i = filas_('Inscripciones').filter(x => x.chicoId === chicoId && x.sede === sede && x.estado !== 'Cancelada' && !esEvento_(x) && String(x.dias || '').split(',').indexOf(fecha) >= 0)[0];
+  const i = filas_('Inscripciones').filter(x => x.chicoId === chicoId && x.sede === sede && x.estado !== 'Cancelada' && !esEvento_(x) && diasInsc_(x).indexOf(fecha) >= 0)[0];
   if (!i) return;
   const fin = salidaDe_(i, fecha), h = String(horaRetiro).split(':').map(Number), f = fin.split(':').map(Number);
   if (h[0] * 60 + h[1] <= f[0] * 60 + f[1] + CONFIG.toleranciaRetiroMin) return;
@@ -2474,7 +2517,7 @@ function sinApto_(scope, hoy) {
   const visto = {};
   filas_('Inscripciones').forEach(i => {
     if (i.estado === 'Cancelada' || esEvento_(i) || !enSede_(scope, i.sede) || visto[i.chicoId]) return;
-    const dias = String(i.dias || '').split(',').filter(x => x >= hoy).sort();
+    const dias = diasInsc_(i).filter(x => x >= hoy).sort();
     const c = chicos[i.chicoId];
     if (!dias.length || dias[0] > limite || !c || c.aptoFisico === 'Entregado') return;
     visto[i.chicoId] = 1;
@@ -2759,7 +2802,7 @@ function tareaSemanal() {
   const envios = {};
   filas_('Inscripciones').forEach(i => {
     if (i.estado === 'Cancelada' || !tem[i.sede] || esEvento_(i)) return;
-    const dias = String(i.dias || '').split(',');
+    const dias = diasInsc_(i);
     if (!dias.some(d => d >= proximo && d <= sumarDias_(proximo, 4))) return;
     const f = fams[i.familiaId];
     if (!f || !f.email) return;
