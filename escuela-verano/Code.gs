@@ -982,8 +982,22 @@ function inscPublica_(i) {
     id: i.id, familiaId: i.familiaId, chicoId: i.chicoId, chico: i.chico, sede: i.sede, grupo: i.grupo, modalidad: i.modalidad, turno: i.turno, extras: i.extras,
     dias, desde: iso_(i.fechaInicio), hasta: iso_(i.fechaFin), total, pagado, saldo: total - pagado, estado: i.estado,
     descuento: Number(i.descuento) || 0, matricula: Number(i.matricula) || 0,
-    restantes: dias.filter(x => x >= hoy).length, notas: i.notas, creado: i.creado instanceof Date ? i.creado.getTime() : 0
+    restantes: dias.filter(x => x >= hoy).length, notas: i.notas, creado: i.creado instanceof Date ? i.creado.getTime() : 0,
+    ...cobertura_(dias, total, pagado, Number(i.matricula) || 0, hoy)
   };
+}
+/**
+ * Hasta qué día le alcanza lo que pagó. Lo pagado cubre primero la inscripción (matrícula) y después los días en orden.
+ * vence: primer día que no está cubierto ('' si está todo pago). exigible: lo que debe de días que ya pasaron (incluido hoy).
+ */
+function cobertura_(dias, total, pagado, matricula, hoy) {
+  const ds = dias.slice().sort(), n = ds.length;
+  if (total - pagado <= 0 || !n) return { cubreHasta: n ? ds[n - 1] : '', vence: '', exigible: 0 };
+  const porDia = (total - matricula) / n, fondos = pagado - matricula;
+  const cubiertos = fondos < 0 ? 0 : porDia > 0 ? Math.min(n, Math.floor((fondos + 1) / porDia)) : n;
+  const usados = ds.filter(d => d <= hoy).length;
+  const exigible = usados ? Math.max(0, Math.round(matricula + porDia * usados - pagado)) : 0;
+  return { cubreHasta: cubiertos ? ds[cubiertos - 1] : '', vence: cubiertos < n ? ds[cubiertos] : '', exigible };
 }
 function pubPublica_(p) {
   const f = p.fecha instanceof Date ? p.fecha : new Date(p.fecha);
@@ -1216,7 +1230,7 @@ function accLista_(d, sesion) {
     else if (mios.indexOf(grupo) < 0) throw new Error('Ese grupo no está a tu cargo. El coordinador ve todos.');
   }
   const r = listaDelDia_(sede, d.fecha || hoy_(), grupo);
-  r.chicos.forEach(c => { c.debe = c.saldo > 0; if (!puede_(p, 'plata')) delete c.saldo; });   // los profes ven que debe, no cuánto
+  r.chicos.forEach(c => { c.debe = !!c.venceEl && c.venceEl <= r.fecha; delete c.venceEl; if (!puede_(p, 'plata')) delete c.saldo; });   // los profes ven que debe, no cuánto
   r.gruposPermitidos = puede_(p, 'asistenciaTodos') || !mios.length ? gruposSede_(sede).map(g => g.id) : mios;
   return r;
 }
@@ -1247,6 +1261,7 @@ function listaDelDia_(sede, fecha, grupo) {
       alergias: c.alergias || '', medicacion: c.medicacion || '', condiciones: c.condiciones || '', sabeNadar: c.sabeNadar || '', autorizaFotos: c.autorizaFotos || 'Sí',
       obraSocial: c.obraSocial || '', adulto: f.adulto || '', whatsapp: f.whatsapp || '', autorizados: f.autorizadosRetiro || '', apto: c.aptoFisico || '',
       emergencia: (f.emergenciaNombre || '') + ' ' + (f.emergenciaTel || ''), saldo: (Number(i.total) || 0) - (Number(i.pagado) || 0),
+      venceEl: cobertura_(diasInsc_(i), Number(i.total) || 0, Number(i.pagado) || 0, Number(i.matricula) || 0, fecha).vence,
       estado: a.estado || '', llegada: horaTxt_(a.horaLlegada), retiradoPor: a.retiradoPor || '', retiro: horaTxt_(a.horaRetiro), nota: a.nota || '',
       avisos: avisos[i.chicoId] || []
     });
@@ -1737,13 +1752,14 @@ function control_(sede, hoy) {
   activas.filter(i => i.saldo > 0).forEach(i => {
     const fueron = vino[i.chicoId] ? i.dias.filter(d => vino[i.chicoId].fechas[d]).length : 0;
     const x = { id: i.id, chico: i.chico, adulto: i.adulto, sede: i.sede, saldo: i.saldo, total: i.total, pagado: i.pagado, desde: i.desde, hasta: i.hasta,
-      vino: fueron, diasPasados: i.dias.filter(d => d <= hoy).length, atrasado: Math.max(0, Math.round(i.total * i.dias.filter(d => d <= hoy).length / (i.dias.length || 1)) - i.pagado), evento: esEvento_(i.raw) ? (i.turno || 'Evento') : '', whatsapp: i.whatsapp,
+      vino: fueron, diasPasados: i.dias.filter(d => d <= hoy).length, atrasado: i.exigible, vence: i.vence, cubreHasta: i.cubreHasta, evento: esEvento_(i.raw) ? (i.turno || 'Evento') : '', whatsapp: i.whatsapp,
       wa: i.whatsapp ? linkWhatsApp_(i.whatsapp, mensajeDeuda_(i)) : '' };
-    if (i.desde <= hoy) out.deudores.push(x);
-    else if (i.desde <= sumarDias_(hoy, 3)) out.proximos.push(x);
+    // Solo es deuda cuando se le terminó lo pagado. Si tiene días pagos por delante, pasa a "se les vence pronto".
+    if (i.vence && i.vence <= hoy) out.deudores.push(x);
+    else if (i.vence && i.vence <= sumarDias_(hoy, 7)) out.proximos.push(x);
   });
   out.deudores.sort((a, b) => (b.atrasado - a.atrasado) || (b.vino - a.vino) || (b.saldo - a.saldo));
-  out.proximos.sort((a, b) => a.desde < b.desde ? -1 : 1);
+  out.proximos.sort((a, b) => a.vence < b.vence ? -1 : 1);
 
   // 2) Vino un día que no tiene inscripción activa (no lo cobramos)
   const cubre = {};
@@ -2133,7 +2149,7 @@ function accMailMasivo_(d, sesion) {
     filas_('Inscripciones').forEach(i => {
       if (!enSede_(sede, i.sede) || i.estado === 'Cancelada') return;
       if (d.a === 'activas' && iso_(i.fechaFin) < hoy) return;
-      if (d.a === 'deudores' && (Number(i.total) - Number(i.pagado)) <= 0) return;
+      if (d.a === 'deudores') { const ip = inscPublica_(i); if (!ip.vence || ip.vence > sumarDias_(hoy, 2)) return; }   // solo a los que se les terminó lo pagado
       if (d.grupo && d.grupo !== 'todos' && i.grupo !== d.grupo) return;
       const f = fams[i.familiaId];
       if (f && f.email) destinos[normEmail_(f.email)] = f.adulto || '';
@@ -2762,8 +2778,8 @@ function tareaDiaria() {
         try { mailRenovacion_(f, i); actualizar_('Inscripciones', fila._fila, { avisoRenovacion: new Date() }); } catch (e) { Logger.log(e); }
       }
     }
-    // 2) Debe plata y ya empezó (o empieza en 3 días) → recordatorio cada X días
-    if (i.saldo > 0 && i.desde <= sumarDias_(hoy, 3)) {
+    // 2) Se le termina lo pagado (ya pasó o es en 2 días) → recordatorio cada X días. Si todavía tiene días pagos o no empezó, no se le escribe.
+    if (i.saldo > 0 && i.vence && i.vence <= sumarDias_(hoy, 2)) {
       S.deudas.push(i);
       const ult = fila.avisoDeuda instanceof Date ? diaDe_(fila.avisoDeuda) : '';
       if (f.email && (!ult || ult <= sumarDias_(hoy, -CONFIG.diasEntreRecordatoriosDeuda))) {
@@ -2795,7 +2811,7 @@ function resumenSedeHtml_(id, S, hoy) {
   const tabla = (titulo, lista, f) => lista.length ? '<h3 style="margin:18px 0 6px">' + titulo + ' (' + lista.length + ')</h3><table style="border-collapse:collapse;font-size:14px">' + lista.map(f).join('') + '</table>' : '';
   const C = S.ctrl, lin = (n, txt) => n ? '<li>' + txt + '</li>' : '';
   const ctrl = C && C.alertas ? '<div style="border:2px solid #C0392B;border-radius:12px;padding:10px 14px;margin:12px 0"><h3 style="margin:0 0 6px;color:#C0392B">🧾 Control de cuentas: ' + C.alertas + ' cosas sin resolver</h3><ul style="margin:0;padding-left:18px;font-size:14px">' +
-    lin(C.deudores.length, '<b>' + C.deudores.length + '</b> deben y ya empezaron (' + pesos_(C.totales.deuda) + ')') +
+    lin(C.deudores.length, '<b>' + C.deudores.length + '</b> deben días que ya pasaron (' + pesos_(C.totales.deuda) + ')') +
     lin(C.sinPagarDia.length, '<b>' + C.sinPagarDia.length + '</b> chicos vinieron días que no están pagados (' + C.totales.diasSinPagar + ' días)') +
     lin(C.comprobantes.length, '<b>' + C.comprobantes.length + '</b> comprobantes sin revisar (' + pesos_(C.totales.comprobantes) + ')') +
     lin(C.transferencias.length, '<b>' + C.transferencias.length + '</b> transferencias sin confirmar en el banco (' + pesos_(C.totales.transferencias) + ')') +
