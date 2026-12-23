@@ -1464,6 +1464,7 @@ function aControl() {
       ${x.id && A.inscripciones.some(i => i.id === x.id) ? `<button class="btn xs claro" onclick="fichaAdmin('${x.id}')">Ver ficha</button>` : ''}
       ${x.clave ? `<button class="btn xs claro" onclick="formCtrlOk('inc',${k})">Está bien</button>` : ''}</div>`}</div>`).join('');
   $('#adCuerpo').innerHTML = `
+    <div class="card" style="padding:10px 14px;margin-bottom:10px"><input type="search" id="ctrlQ" placeholder="🔍 Buscar chico o familia…" value="${esc(window._ctrlQ || '')}" oninput="filtrarCtrl(this.value)" aria-label="Buscar"></div>
     ${C.alertas ? `<div class="banner ctrl-tope">🧾 <b>${C.alertas}</b> cosa${C.alertas > 1 ? 's' : ''} para resolver. Hasta que esto no esté en cero, hay plata en riesgo.</div>` : '<div class="banner ctrl-ok">✅ <b>Todo en orden.</b> Cada peso que entró está registrado y controlado.</div>'}
     <div class="kpis ctrl-tiles">${tile('cCaja', '💵', 'Caja sin cerrar', C.caja.length, C.totales.cajaSinCerrar)}${tile('cDias', '🚸', 'Vino y no pagó', C.sinPagarDia.length, null)}${tile('cDeu', '💸', 'Deben', C.deudores.length, C.totales.deuda)}
       ${tile('cComp', '🧾', 'Comprobantes', C.comprobantes.length, C.totales.comprobantes)}${tile('cTransf', '🏦', 'Transf. sin confirmar', C.transferencias.length, C.totales.transferencias)}${tile('cInc', '⚠️', 'No cierran', C.inconsistencias.length, null)}</div>
@@ -1475,6 +1476,12 @@ function aControl() {
     ${sec('cTransf', '🏦 Transferencias sin confirmar en el banco', C.transferencias.length, 'Pagos cargados como transferencia (o "Otro"). Abrí el home banking / Mercado Pago y marcá cada una cuando la veas acreditada. Si no aparece, no la marques y averiguá.',
       (transf || '<p class="muted">Todas confirmadas. 👌</p>') + (C.transferencias.length > 1 ? `<button class="btn claro full" style="margin-top:8px" onclick="if(confirm('¿Ya viste en el banco las ${C.transferencias.length} transferencias (${pesos(C.totales.transferencias)})? Se marcan todas como confirmadas.'))ctrlAccion(this,'controlarPagos',{ids:${JSON.stringify(C.transferencias.map(p => p.id)).replace(/"/g, '&quot;')}},'Confirmadas ✓')">Ya las vi todas en el banco (${C.transferencias.length})</button>` : ''))}
     ${sec('cInc', '⚠️ Números que no cierran', C.inconsistencias.length, 'Pagos repetidos, saldos mal calculados, pagos de más, descuentos grandes, inscripciones en $0. Corregilo o, si está bien, dejá escrito por qué.' + (C.revisados ? ` (${C.revisados} ya revisados)` : ''), inc || '<p class="muted">Todo cierra. 👌</p>')}`;
+  if (window._ctrlQ) filtrarCtrl(window._ctrlQ);
+}
+function filtrarCtrl(t) {
+  window._ctrlQ = t; const q = plano(t);
+  document.querySelectorAll('#adCuerpo .lista-item').forEach(el => { el.hidden = !!q && !plano(el.textContent).includes(q); });
+  if (q) document.querySelectorAll('#adCuerpo details').forEach(d => { d.open = true; });
 }
 function ctrlComp(btn, id, aprobar, nota, forzar) {
   conBoton(btn, async () => { await api('revisarComprobante', { id, aprobar, monto: val('ccm' + id), nota: nota || '', forzar: !!forzar }, 'admin'); toast(aprobar ? 'Pago registrado y familia avisada ✓' : nota ? 'Listo, no se cuenta dos veces ✓' : 'Comprobante rechazado'); adminCargar('control'); });
