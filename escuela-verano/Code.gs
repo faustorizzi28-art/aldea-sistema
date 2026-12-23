@@ -342,6 +342,7 @@ const ACCIONES = {
   recalcularInsc:  ['admin', accRecalcularInsc_],
   anularPago:      ['admin', accAnularPago_],
   cambiarEstado:   ['admin', accCambiarEstado_],
+  eliminarInsc:    ['admin', accEliminarInsc_],
   editarPlanInsc:  ['admin', accEditarPlanInsc_],
   asignarGrupo:    ['admin', accAsignarGrupo_],
   recordar:        ['admin', accRecordar_],
@@ -1890,6 +1891,15 @@ function accRecalcularInsc_(d, sesion) {
   return accControl_(d, sesion);
 }
 
+/** Borra una inscripción de la planilla (para duplicadas o cargadas por error). Si tiene pagos vigentes, hay que anularlos o moverlos antes. */
+function accEliminarInsc_(d, sesion) {
+  const i = filaInsc_(d.inscripcionId, sesion);
+  const pagos = filas_('Pagos').filter(p => p.inscripcionId === i.id && !/^Anulado/.test(String(p.medio)));
+  if (pagos.length) throw new Error(i.chico + ' tiene ' + pagos.length + ' pago' + (pagos.length > 1 ? 's' : '') + ' cargado' + (pagos.length > 1 ? 's' : '') + ' en esta inscripción. Anulalo o pasalo a otra inscripción antes de eliminarla.');
+  borrarFila_('Inscripciones', i.id, sesion);
+  if ((sesion.n || 'dueno') !== 'dueno') try { avisarAdmin_(i.sede, '🗑️ Inscripción eliminada · ' + i.chico, '<p>' + esc_(sesion.e || 'Administración') + ' eliminó la inscripción ' + esc_(i.id) + ' de <b>' + esc_(i.chico) + '</b> (' + pesos_(Number(i.total) || 0) + ', ' + esc_(i.turno || '') + ').</p>'); } catch (e) { Logger.log(e); }
+  return { ok: true };
+}
 function accCambiarEstado_(d, sesion) {
   const i = filaInsc_(d.inscripcionId, sesion);
   if (d.estado === 'Cancelada') { actualizar_('Inscripciones', i._fila, { estado: 'Cancelada' }); return { estado: 'Cancelada' }; }

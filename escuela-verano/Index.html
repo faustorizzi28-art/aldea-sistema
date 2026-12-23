@@ -1733,7 +1733,22 @@ function listaInsc() {
   $('#listaInsc').innerHTML = `<p class="muted chico">${L.length} inscripciones · ${pesos(L.reduce((a, i) => a + i.total, 0))} · saldo ${pesos(L.reduce((a, i) => a + i.saldo, 0))}</p>
     <div class="card" style="padding:4px 14px">${L.slice(0, 200).map(i => `<div class="lista-item"><div class="crece" style="cursor:pointer" onclick="fichaAdmin('${i.id}')"><b>${esc(i.chico)}</b> <span class="chip">${esc(nGrupo(i.grupo))}</span>
       <div class="muted chico">${esc(i.adulto)} · ${fCorta(i.desde)} al ${fCorta(i.hasta)} · ${i.dias.length} días · ${esc(i.turno)}${A.sede === 'todas' ? ' · ' + esc(nomSede(i.sede)) : ''}</div></div>
-      <div class="derecha"><b>${pesos(i.total)}</b><br><span class="chip ${i.estado === 'Pagada' ? 'ok' : i.estado === 'Cancelada' ? '' : i.estado === 'Señada' ? 'info' : 'aviso'}">${esc(i.estado)}${i.saldo > 0 && i.estado !== 'Cancelada' ? ' · ' + pesos(i.saldo) : ''}</span></div></div>`).join('') || '<div class="vacio">Sin resultados.</div>'}</div>`;
+      <div class="derecha"><b>${pesos(i.total)}</b><br><span class="chip ${i.estado === 'Pagada' ? 'ok' : i.estado === 'Cancelada' ? '' : i.estado === 'Señada' ? 'info' : 'aviso'}">${esc(i.estado)}${i.saldo > 0 && i.estado !== 'Cancelada' ? ' · ' + pesos(i.saldo) : ''}</span></div>
+      ${botonesInsc(i)}</div>`).join('') || '<div class="vacio">Sin resultados.</div>'}</div>`;
+}
+function botonesInsc(i) {
+  if (NIV() === 'contador') return '';
+  const f = A.familias.find(x => x.id === i.familiaId) || {}, canc = i.estado === 'Cancelada';
+  return `<div class="fila" style="gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:260px">
+    ${!canc && i.saldo > 0 ? `<button class="btn xs" onclick="formPago('${i.id}')">Pago</button>` : ''}
+    ${f.whatsapp ? `<a class="btn xs wa" target="_blank" href="${wa(f.whatsapp, 'Hola ' + (f.adulto || '').split(' ')[0] + '! Te escribimos de la escuela de verano por ' + i.chico + '.')}">WA</a>` : ''}
+    ${canc ? `<button class="btn xs claro" onclick="estadoInsc(this,'${i.id}','Pendiente')">Reactivar</button>` : `<button class="btn xs claro" onclick="if(confirm('¿Cancelar la inscripción de ${esc(i.chico).replace(/'/g, '')}? Libera el cupo.'))estadoInsc(this,'${i.id}','Cancelada')">Cancelar</button>`}
+    <button class="btn xs mal" title="Eliminar" onclick="eliminarInsc(this,'${i.id}')">🗑️</button></div>`;
+}
+function eliminarInsc(btn, id) {
+  const i = A.inscripciones.find(x => x.id === id) || {};
+  if (!confirm('¿ELIMINAR la inscripción de ' + i.chico + ' (' + pesos(i.total) + ', ' + fCorta(i.desde) + ' al ' + fCorta(i.hasta) + ')? Se borra de la planilla y no se puede deshacer.')) return;
+  conBoton(btn, async () => { await api('eliminarInsc', { inscripcionId: id }, 'admin'); toast('Inscripción eliminada ✓'); await adminCargar('insc'); });
 }
 function fichaAdmin(id) {
   const i = A.inscripciones.find(x => x.id === id), c = A.chicos.find(x => x.id === i.chicoId) || {}, f = A.familias.find(x => x.id === i.familiaId) || {};
