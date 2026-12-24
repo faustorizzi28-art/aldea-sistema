@@ -12,7 +12,8 @@ import { FPS } from "./marca";
 // Las tomas van en public/clips/ (no se suben al repo: son fotos de chicos).
 // ---------------------------------------------------------------------------
 export type TomaPro = string | { src: string; h?: boolean };
-export type MomentoPro = { etiqueta: string; emoji: string; tomas: TomaPro[]; collage?: boolean; confeti?: boolean; pulsos?: number };
+export type MomentoPro = { etiqueta: string; emoji: string; tomas: TomaPro[]; collage?: boolean; triptico?: boolean; confeti?: boolean; pulsos?: number };
+export type AvisoPro = { ceja: string; dia: string; titulo: string; lineas: string[] };
 export type GuionJornadaPro = {
   ceja: string; // "DÍA 7"
   fecha: string; // "Martes 22/12"
@@ -20,6 +21,7 @@ export type GuionJornadaPro = {
   pila: TomaPro[]; // 5 a 7 fotos para el gancho
   momentos: MomentoPro[];
   cuenta?: { numero: number; titulo: string; items: string[] }; // placa "faltan N días"
+  aviso?: AvisoPro; // aviso importante: va después del gancho y otra vez al final
   cierre: string;
   firma: string;
   musica?: string | null;
@@ -49,12 +51,13 @@ if (typeof document !== "undefined") {
 const pulso = (g: GuionJornadaPro) => (60 / (g.bpm ?? 96)) * FPS;
 const PILA_CADA = 6, PREG = 18, SELLO = 34;
 const cuadrosGancho = (g: GuionJornadaPro) => PREG + g.pila.length * PILA_CADA + SELLO;
-const pulsosMomento = (m: MomentoPro) => m.pulsos ?? (m.collage ? 3 : m.tomas.length * 2);
-const T_CUENTA = 4.6, T_FIRMA = 2.4;
-const cuadrosFinal = (g: GuionJornadaPro) => Math.round(((g.cuenta ? T_CUENTA : 0) + T_FIRMA) * FPS);
+const pulsosMomento = (m: MomentoPro) => m.pulsos ?? (m.triptico ? 6 : m.collage ? 3 : m.tomas.length * 2);
+const T_CUENTA = 4.6, T_FIRMA = 2.4, T_AVISO_INI = 3.6, T_AVISO_FIN = 5.4;
+const cuadrosAvisoIni = (g: GuionJornadaPro) => (g.aviso ? Math.round(T_AVISO_INI * FPS) : 0);
+const cuadrosFinal = (g: GuionJornadaPro) => Math.round(((g.cuenta ? T_CUENTA : 0) + (g.aviso ? T_AVISO_FIN : 0) + T_FIRMA) * FPS);
 export const duracionJornadaPro = (g: GuionJornadaPro) => {
   const p = pulso(g);
-  return cuadrosGancho(g) + Math.round(g.momentos.reduce((t, m) => t + pulsosMomento(m), 0) * p) + cuadrosFinal(g);
+  return cuadrosGancho(g) + cuadrosAvisoIni(g) + Math.round(g.momentos.reduce((t, m) => t + pulsosMomento(m), 0) * p) + cuadrosFinal(g);
 };
 
 // --- piezas ----------------------------------------------------------------
@@ -109,6 +112,65 @@ const Collage: React.FC<{ a: TomaPro; b: TomaPro; dur: number }> = ({ a, b, dur 
     <AbsoluteFill style={{ background: `linear-gradient(160deg, ${C.azul}, ${C.marino})` }}>
       <div style={mitad(a, sa, -1, true)}><Foto t={a} style={img} /></div>
       <div style={mitad(b, sb, 1, false)}><Foto t={b} style={img} /></div>
+    </AbsoluteFill>
+  );
+};
+
+// Tríptico: tres fotos horizontales apiladas que entran de a una, alternando lados,
+// y se recorren despacio (paneo vertical) para que se vea la foto entera aunque sea vertical.
+const Triptico: React.FC<{ tomas: TomaPro[]; dur: number; n: number }> = ({ tomas, dur, n }) => {
+  const frame = useCurrentFrame(); const { fps } = useVideoConfig();
+  const H = 392, TOPS = [300, 712, 1124];
+  return (
+    <AbsoluteFill style={{ background: `linear-gradient(170deg, ${C.azul} 0%, ${C.marino} 80%)` }}>
+      <AbsoluteFill style={{ background: `repeating-linear-gradient(${n % 2 ? 45 : 135}deg, rgba(255,255,255,0.05) 0 26px, transparent 26px 52px)` }} />
+      {tomas.slice(0, 3).map((t, k) => {
+        const s = spring({ frame: frame - k * 7, fps, config: { damping: 14, stiffness: 150 } });
+        const lado = (k + n) % 2 ? 1 : -1;
+        const sube = (k + n) % 2 === 0;
+        const y = interpolate(frame, [0, dur], sube ? [12, 48] : [48, 14], { extrapolateRight: "clamp" });
+        const z = interpolate(frame, [0, dur], [1.04, 1.14]);
+        return (
+          <div key={k} style={{ position: "absolute", left: 34, right: 34, top: TOPS[k], height: H, overflow: "hidden", borderRadius: 26,
+            border: `9px solid ${C.blanco}`, boxShadow: "0 18px 36px rgba(0,0,0,0.4)", opacity: Math.min(1, s * 1.6),
+            transform: `translateX(${(1 - s) * lado * 1150}px) rotate(${(1 - s) * lado * 6 + (k === 1 ? 0.8 : -0.8)}deg)` }}>
+            <Foto t={t} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: `50% ${y}%`, transform: `scale(${z})` }} />
+          </div>
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
+
+// Aviso importante: franjas de advertencia, título que late y los datos que entran de a uno.
+const Aviso: React.FC<{ a: AvisoPro; largo: boolean }> = ({ a, largo }) => {
+  const frame = useCurrentFrame(); const { fps } = useVideoConfig();
+  const sc = spring({ frame, fps, config: { damping: 8, stiffness: 220 } });
+  const st = spring({ frame: frame - 6, fps, config: { damping: 7, stiffness: 200 } });
+  const late = 1 + 0.045 * Math.sin(frame / 3.2);
+  const sacudon = frame < 12 ? Math.sin(frame * 2.4) * (12 - frame) * 2.5 : 0;
+  const franja = (top: boolean): React.CSSProperties => ({ position: "absolute", left: 0, right: 0, height: 70, [top ? "top" : "bottom"]: 0,
+    background: `repeating-linear-gradient(135deg, ${C.amarillo} 0 50px, ${C.marino} 50px 100px)`, backgroundPosition: `${frame * 6 * (top ? 1 : -1)}px 0` });
+  const cada = largo ? 9 : 6;
+  return (
+    <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 40%, #E2483A 0%, #8E1B12 80%)`, justifyContent: "center", alignItems: "center", textAlign: "center", transform: `translateX(${sacudon}px)` }}>
+      <AbsoluteFill style={{ background: `repeating-conic-gradient(from ${frame * 1.2}deg at 50% 40%, rgba(255,255,255,0.07) 0deg 10deg, transparent 10deg 20deg)` }} />
+      <div style={franja(true)} /><div style={franja(false)} />
+      <div style={{ ...ARC, fontSize: 64, color: C.marino, background: C.amarillo, padding: "10px 36px", borderRadius: 18, border: `7px solid ${C.marino}`, transform: `scale(${sc}) rotate(-3deg)`, boxShadow: `0 10px 0 ${C.marino}` }}>{a.ceja}</div>
+      <div style={{ ...LIL, fontSize: 80, color: C.blanco, marginTop: 40, opacity: st, ...borde(7, "#4A0D08") }}>{a.dia}</div>
+      <div style={{ ...ARC, fontSize: 132, lineHeight: 0.98, color: C.amarillo, marginTop: 18, transform: `scale(${interpolate(st, [0, 1], [2.6, 1]) * late})`, opacity: Math.min(1, st * 1.4), ...borde(11, "#4A0D08") }}>
+        {lineas(a.titulo)}
+      </div>
+      <div style={{ marginTop: 48, display: "flex", flexDirection: "column", gap: 24, alignItems: "center" }}>
+        {a.lineas.map((it, k) => {
+          const s = spring({ frame: frame - 16 - k * cada, fps, config: { damping: 12, stiffness: 170 } });
+          const fuerte = k === 0;
+          return (
+            <div key={k} style={{ ...LIL, fontSize: fuerte ? 92 : 64, color: C.marino, background: C.blanco, padding: fuerte ? "14px 44px 22px" : "12px 34px 18px", borderRadius: 24, whiteSpace: "nowrap",
+              border: `6px solid ${C.marino}`, boxShadow: `0 9px 0 ${C.marino}`, opacity: s, transform: `translateX(${(1 - s) * (k % 2 ? 700 : -700)}px) rotate(${k % 2 ? 1.5 : -1.5}deg)` }}>{it}</div>
+          );
+        })}
+      </div>
     </AbsoluteFill>
   );
 };
@@ -269,7 +331,8 @@ const Firma: React.FC<{ g: GuionJornadaPro }> = ({ g }) => {
 
 export const JornadaPro: React.FC<GuionJornadaPro> = (g) => {
   const p = pulso(g);
-  const gancho = cuadrosGancho(g);
+  const avisoIni = cuadrosAvisoIni(g);
+  const gancho = cuadrosGancho(g) + avisoIni;
   const total = duracionJornadaPro(g);
   const bloques: React.ReactNode[] = [];
   const cortes: number[] = [0];
@@ -277,7 +340,10 @@ export const JornadaPro: React.FC<GuionJornadaPro> = (g) => {
   const aCuadro = (n: number) => gancho + Math.round(n * p);
   g.momentos.forEach((m, mi) => {
     const ini = aCuadro(pulsos);
-    if (m.collage && m.tomas.length >= 2) {
+    if (m.triptico && m.tomas.length >= 3) {
+      const fin = aCuadro(pulsos + pulsosMomento(m));
+      bloques.push(<Sequence key={`p${mi}`} from={ini} durationInFrames={fin - ini + ENTRA}><Triptico tomas={m.tomas} dur={fin - ini} n={mi} /></Sequence>);
+    } else if (m.collage && m.tomas.length >= 2) {
       const fin = aCuadro(pulsos + pulsosMomento(m));
       bloques.push(<Sequence key={`c${mi}`} from={ini} durationInFrames={fin - ini + ENTRA}><Collage a={m.tomas[0]} b={m.tomas[1]} dur={fin - ini} /></Sequence>);
     } else {
@@ -296,14 +362,17 @@ export const JornadaPro: React.FC<GuionJornadaPro> = (g) => {
   });
   const finMomentos = aCuadro(pulsos);
   const tCuenta = g.cuenta ? Math.round(T_CUENTA * FPS) : 0;
+  const tAvisoFin = g.aviso ? Math.round(T_AVISO_FIN * FPS) : 0;
   const musica = g.musica === undefined ? "ritmo-entreno.mp3" : g.musica;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      <Sequence durationInFrames={gancho + ENTRA}><Gancho g={g} /></Sequence>
+      <Sequence durationInFrames={gancho - avisoIni + ENTRA}><Gancho g={g} /></Sequence>
+      {g.aviso ? <Sequence from={gancho - avisoIni} durationInFrames={avisoIni}><Aviso a={g.aviso} largo={false} /></Sequence> : null}
       {bloques}
       <Sequence from={gancho} durationInFrames={finMomentos - gancho}><BarraDia g={g} cortes={cortes} total={finMomentos - gancho} /></Sequence>
       {g.cuenta ? <Sequence from={finMomentos} durationInFrames={tCuenta}><Cuenta c={g.cuenta} /></Sequence> : null}
-      <Sequence from={finMomentos + tCuenta}><Firma g={g} /></Sequence>
+      {g.aviso ? <Sequence from={finMomentos + tCuenta} durationInFrames={tAvisoFin}><Aviso a={g.aviso} largo /></Sequence> : null}
+      <Sequence from={finMomentos + tCuenta + tAvisoFin}><Firma g={g} /></Sequence>
       {musica ? (
         <Audio src={staticFile(`musica/${musica}`)} volume={(f) => interpolate(f, [0, 10, total - 25, total], [0, 0.6, 0.6, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
       ) : null}
