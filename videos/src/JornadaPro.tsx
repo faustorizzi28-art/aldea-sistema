@@ -11,7 +11,7 @@ import { FPS } from "./marca";
 // - Barra del día con un sol que avanza y placa final con cuenta regresiva.
 // Las tomas van en public/clips/ (no se suben al repo: son fotos de chicos).
 // ---------------------------------------------------------------------------
-export type TomaPro = string | { src: string; h?: boolean };
+export type TomaPro = string | { src: string; h?: boolean; x?: number; y?: number };
 export type MomentoPro = { etiqueta: string; emoji: string; tomas: TomaPro[]; collage?: boolean; triptico?: boolean; confeti?: boolean; pulsos?: number };
 export type AvisoPro = { ceja: string; dia: string; titulo: string; lineas: string[] };
 export type GuionJornadaPro = {
@@ -116,28 +116,26 @@ const Collage: React.FC<{ a: TomaPro; b: TomaPro; dur: number }> = ({ a, b, dur 
   );
 };
 
-// Tríptico: tres fotos horizontales apiladas que entran de a una, alternando lados,
-// y se recorren despacio (paneo vertical) para que se vea la foto entera aunque sea vertical.
+// Tríptico: tres fotos a pantalla completa (una franja cada una), sin márgenes.
+// Cada foto queda fija en el punto donde están los chicos (x/y en %) con un zoom suave.
 const Triptico: React.FC<{ tomas: TomaPro[]; dur: number; n: number }> = ({ tomas, dur, n }) => {
   const frame = useCurrentFrame(); const { fps } = useVideoConfig();
-  const H = 392, TOPS = [300, 712, 1124];
+  const H = 640;
   return (
-    <AbsoluteFill style={{ background: `linear-gradient(170deg, ${C.azul} 0%, ${C.marino} 80%)` }}>
-      <AbsoluteFill style={{ background: `repeating-linear-gradient(${n % 2 ? 45 : 135}deg, rgba(255,255,255,0.05) 0 26px, transparent 26px 52px)` }} />
+    <AbsoluteFill style={{ background: C.blanco }}>
       {tomas.slice(0, 3).map((t, k) => {
-        const s = spring({ frame: frame - k * 7, fps, config: { damping: 14, stiffness: 150 } });
+        const s = spring({ frame: frame - k * 6, fps, config: { damping: 15, stiffness: 150 } });
         const lado = (k + n) % 2 ? 1 : -1;
-        const sube = (k + n) % 2 === 0;
-        const y = interpolate(frame, [0, dur], sube ? [12, 48] : [48, 14], { extrapolateRight: "clamp" });
-        const z = interpolate(frame, [0, dur], [1.04, 1.14]);
+        const fx = typeof t === "string" ? 50 : t.x ?? 50, fy = typeof t === "string" ? 50 : t.y ?? 50;
+        const z = interpolate(frame, [0, dur], (k + n) % 2 ? [1.12, 1.02] : [1.02, 1.12], { extrapolateRight: "clamp" });
         return (
-          <div key={k} style={{ position: "absolute", left: 34, right: 34, top: TOPS[k], height: H, overflow: "hidden", borderRadius: 26,
-            border: `9px solid ${C.blanco}`, boxShadow: "0 18px 36px rgba(0,0,0,0.4)", opacity: Math.min(1, s * 1.6),
-            transform: `translateX(${(1 - s) * lado * 1150}px) rotate(${(1 - s) * lado * 6 + (k === 1 ? 0.8 : -0.8)}deg)` }}>
-            <Foto t={t} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: `50% ${y}%`, transform: `scale(${z})` }} />
+          <div key={k} style={{ position: "absolute", left: 0, right: 0, top: k * H + (k ? 3 : 0), height: H - (k === 1 ? 6 : 3), overflow: "hidden",
+            transform: `translateX(${(1 - s) * lado * 1100}px)` }}>
+            <Foto t={t} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: `${fx}% ${fy}%`, transform: `scale(${z})`, transformOrigin: `${fx}% ${fy}%` }} />
           </div>
         );
       })}
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 16%, rgba(0,0,0,0) 72%, rgba(0,0,0,0.45) 100%)" }} />
     </AbsoluteFill>
   );
 };

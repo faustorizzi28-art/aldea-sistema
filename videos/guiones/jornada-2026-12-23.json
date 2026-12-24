@@ -2,23 +2,182 @@
   "ceja": "DÍA 8",
   "fecha": "Miércoles 23/12",
   "pregunta": "¿Qué pasó|hoy en la Aldea?",
-  "pila": ["dia8/masa-arriba.jpg", "dia8/corazon.jpg", "dia8/bloques2.jpg", "dia8/temperas2.jpg", "dia8/pulgar1.jpg", "dia8/anteojos.jpg"],
+  "pila": [
+    "dia8/masa-arriba.jpg",
+    "dia8/corazon.jpg",
+    "dia8/bloques2.jpg",
+    "dia8/temperas2.jpg",
+    "dia8/pulgar1.jpg",
+    "dia8/anteojos.jpg"
+  ],
   "aviso": {
     "ceja": "⚠️ ATENCIÓN FAMILIAS",
     "dia": "Mañana jueves 24",
     "titulo": "SOLO TURNO|MAÑANA",
-    "lineas": ["🕘 De 9 a 13 h", "Jornada completa: de 8 a 14 h", "🌙 No hay turno tarde", "🍎 Traé una fruta"]
+    "lineas": [
+      "🕘 De 9 a 13 h",
+      "Jornada completa: de 8 a 14 h",
+      "🌙 No hay turno tarde",
+      "🍎 Traé una fruta"
+    ]
   },
   "momentos": [
-    { "etiqueta": "Hoy amasamos pan", "emoji": "🥖", "triptico": true, "tomas": ["dia8/amasando.jpg", "dia8/masa-profe.jpg", "dia8/masa-arriba.jpg"] },
-    { "etiqueta": "Cada uno armó el suyo", "emoji": "❤️", "triptico": true, "tomas": ["dia8/corazon.jpg", "dia8/arbolito.jpg", "dia8/bandeja-fuego.jpg"] },
-    { "etiqueta": "¡A la parrilla!", "emoji": "🔥", "triptico": true, "tomas": ["dia8/parrilla.jpg", "dia8/panes.jpg", "dia8/pan-tortuga.jpg"] },
-    { "etiqueta": "¡Aprobado!", "emoji": "👍", "triptico": true, "confeti": true, "tomas": ["dia8/pulgar1.jpg", "dia8/pulgar2.jpg", "dia8/pulgar3.jpg"] },
-    { "etiqueta": "Adornos navideños", "emoji": "🎄", "triptico": true, "tomas": ["dia8/adornos-mesa.jpg", "dia8/adorno-nene.jpg", "dia8/adornos.jpg"] },
-    { "etiqueta": "Témperas y colores", "emoji": "🎨", "triptico": true, "tomas": ["dia8/temperas1.jpg", "dia8/temperas2.jpg", "dia8/anteojos.jpg"] },
-    { "etiqueta": "Torres gigantes", "emoji": "🧱", "triptico": true, "tomas": ["dia8/bloques1.jpg", "dia8/bloques3.jpg", "dia8/bloques2.jpg"] },
-    { "etiqueta": "¡Y a la pileta!", "emoji": "💦", "triptico": true, "tomas": ["dia8/pileta1.jpg", "dia8/pileta-nene.jpg", "dia8/pileta2.jpg"] }
+    {
+      "etiqueta": "Hoy amasamos pan",
+      "emoji": "🥖",
+      "triptico": true,
+      "tomas": [
+        {
+          "src": "dia8/amasando.jpg",
+          "y": 58
+        },
+        {
+          "src": "dia8/masa-profe.jpg",
+          "y": 52
+        },
+        {
+          "src": "dia8/masa-arriba.jpg",
+          "y": 55
+        }
+      ]
+    },
+    {
+      "etiqueta": "Cada uno armó el suyo",
+      "emoji": "❤️",
+      "triptico": true,
+      "tomas": [
+        {
+          "src": "dia8/corazon.jpg",
+          "y": 55
+        },
+        {
+          "src": "dia8/arbolito.jpg",
+          "y": 45
+        },
+        {
+          "src": "dia8/bandeja-fuego.jpg",
+          "y": 72
+        }
+      ]
+    },
+    {
+      "etiqueta": "¡A la parrilla!",
+      "emoji": "🔥",
+      "triptico": true,
+      "tomas": [
+        {
+          "src": "dia8/parrilla.jpg",
+          "y": 55,
+          "x": 70
+        },
+        {
+          "src": "dia8/panes.jpg",
+          "y": 58
+        },
+        {
+          "src": "dia8/pan-tortuga.jpg",
+          "y": 48
+        }
+      ]
+    },
+    {
+      "etiqueta": "¡Aprobado!",
+      "emoji": "👍",
+      "triptico": true,
+      "confeti": true,
+      "tomas": [
+        {
+          "src": "dia8/pulgar1.jpg",
+          "y": 32
+        },
+        {
+          "src": "dia8/pulgar2.jpg",
+          "y": 36
+        },
+        {
+          "src": "dia8/pulgar3.jpg",
+          "y": 30
+        }
+      ]
+    },
+    {
+      "etiqueta": "Adornos navideños",
+      "emoji": "🎄",
+      "triptico": true,
+      "tomas": [
+        {
+          "src": "dia8/adornos-mesa.jpg",
+          "y": 30
+        },
+        {
+          "src": "dia8/adorno-nene.jpg",
+          "y": 42
+        },
+        {
+          "src": "dia8/adornos.jpg",
+          "y": 50
+        }
+      ]
+    },
+    {
+      "etiqueta": "Témperas y colores",
+      "emoji": "🎨",
+      "triptico": true,
+      "tomas": [
+        {
+          "src": "dia8/temperas1.jpg",
+          "y": 55
+        },
+        {
+          "src": "dia8/temperas2.jpg",
+          "y": 45
+        },
+        {
+          "src": "dia8/anteojos.jpg",
+          "y": 40
+        }
+      ]
+    },
+    {
+      "etiqueta": "Torres gigantes",
+      "emoji": "🧱",
+      "triptico": true,
+      "tomas": [
+        {
+          "src": "dia8/bloques1.jpg",
+          "y": 60
+        },
+        {
+          "src": "dia8/bloques3.jpg",
+          "y": 45
+        },
+        {
+          "src": "dia8/bloques2.jpg",
+          "y": 24
+        }
+      ]
+    },
+    {
+      "etiqueta": "¡Y a la pileta!",
+      "emoji": "💦",
+      "triptico": true,
+      "tomas": [
+        {
+          "src": "dia8/pileta1.jpg",
+          "y": 72
+        },
+        {
+          "src": "dia8/pileta-nene.jpg",
+          "y": 40
+        },
+        {
+          "src": "dia8/pileta2.jpg",
+          "y": 72
+        }
+      ]
+    }
   ],
   "cierre": "¡QUÉ DÍA|DE VERANO!",
-  "firma": "Escuela de Verano|Aldea de Valle"
+  "firma": "Escuela de Verano|Aldea de Valle",
+  "cuenta": null
 }
