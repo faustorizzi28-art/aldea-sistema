@@ -13,7 +13,7 @@ import { FPS } from "./marca";
 // ---------------------------------------------------------------------------
 export type TomaPro = string | { src: string; h?: boolean; x?: number; y?: number };
 export type MomentoPro = { etiqueta: string; emoji: string; tomas: TomaPro[]; collage?: boolean; triptico?: boolean; confeti?: boolean; pulsos?: number };
-export type AvisoPro = { ceja: string; dia: string; titulo: string; lineas: string[] };
+export type AvisoPro = { ceja: string; dia: string; titulo: string; lineas: string[]; fiestas?: boolean }; // fiestas: placa navideña (verde, bastón y nieve)
 export type GuionJornadaPro = {
   ceja: string; // "DÍA 7"
   fecha: string; // "Martes 22/12"
@@ -146,17 +146,25 @@ const Aviso: React.FC<{ a: AvisoPro; largo: boolean }> = ({ a, largo }) => {
   const sc = spring({ frame, fps, config: { damping: 8, stiffness: 220 } });
   const st = spring({ frame: frame - 6, fps, config: { damping: 7, stiffness: 200 } });
   const late = 1 + 0.045 * Math.sin(frame / 3.2);
-  const sacudon = frame < 12 ? Math.sin(frame * 2.4) * (12 - frame) * 2.5 : 0;
+  const fi = !!a.fiestas;
+  const sacudon = !fi && frame < 12 ? Math.sin(frame * 2.4) * (12 - frame) * 2.5 : 0;
+  const [f1, f2] = fi ? ["#E2483A", C.blanco] : [C.amarillo, C.marino];
   const franja = (top: boolean): React.CSSProperties => ({ position: "absolute", left: 0, right: 0, height: 70, [top ? "top" : "bottom"]: 0,
-    background: `repeating-linear-gradient(135deg, ${C.amarillo} 0 50px, ${C.marino} 50px 100px)`, backgroundPosition: `${frame * 6 * (top ? 1 : -1)}px 0` });
+    background: `repeating-linear-gradient(135deg, ${f1} 0 50px, ${f2} 50px 100px)`, backgroundPosition: `${frame * (fi ? 3 : 6) * (top ? 1 : -1)}px 0` });
+  const sombra = fi ? "#0B3D1C" : "#4A0D08";
   const cada = largo ? 9 : 6;
   return (
-    <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 40%, #E2483A 0%, #8E1B12 80%)`, justifyContent: "center", alignItems: "center", textAlign: "center", transform: `translateX(${sacudon}px)` }}>
+    <AbsoluteFill style={{ background: fi ? `radial-gradient(circle at 50% 40%, #2E9E4F 0%, #0E4A22 80%)` : `radial-gradient(circle at 50% 40%, #E2483A 0%, #8E1B12 80%)`, justifyContent: "center", alignItems: "center", textAlign: "center", transform: `translateX(${sacudon}px)` }}>
       <AbsoluteFill style={{ background: `repeating-conic-gradient(from ${frame * 1.2}deg at 50% 40%, rgba(255,255,255,0.07) 0deg 10deg, transparent 10deg 20deg)` }} />
+      {fi ? Array.from({ length: 46 }).map((_, k) => {
+        const x = random("nx" + k) * 1080, v = 2 + random("nv" + k) * 4, r = 6 + random("nr" + k) * 14;
+        const y = ((random("ny" + k) * 1920 + frame * v) % 2000) - 40;
+        return <div key={k} style={{ position: "absolute", left: x + Math.sin((frame + k * 9) / 14) * 20, top: y, width: r, height: r, borderRadius: "50%", background: k % 7 ? "rgba(255,255,255,0.85)" : C.amarillo }} />;
+      }) : null}
       <div style={franja(true)} /><div style={franja(false)} />
       <div style={{ ...ARC, fontSize: 64, color: C.marino, background: C.amarillo, padding: "10px 36px", borderRadius: 18, border: `7px solid ${C.marino}`, transform: `scale(${sc}) rotate(-3deg)`, boxShadow: `0 10px 0 ${C.marino}` }}>{a.ceja}</div>
-      <div style={{ ...LIL, fontSize: 80, color: C.blanco, marginTop: 40, opacity: st, ...borde(7, "#4A0D08") }}>{a.dia}</div>
-      <div style={{ ...ARC, fontSize: 132, lineHeight: 0.98, color: C.amarillo, marginTop: 18, transform: `scale(${interpolate(st, [0, 1], [2.6, 1]) * late})`, opacity: Math.min(1, st * 1.4), ...borde(11, "#4A0D08") }}>
+      <div style={{ ...LIL, fontSize: 80, color: C.blanco, marginTop: 40, opacity: st, ...borde(7, sombra) }}>{a.dia}</div>
+      <div style={{ ...ARC, fontSize: 132, lineHeight: 0.98, color: C.amarillo, marginTop: 18, transform: `scale(${interpolate(st, [0, 1], [2.6, 1]) * late})`, opacity: Math.min(1, st * 1.4), ...borde(11, sombra) }}>
         {lineas(a.titulo)}
       </div>
       <div style={{ marginTop: 48, display: "flex", flexDirection: "column", gap: 24, alignItems: "center" }}>

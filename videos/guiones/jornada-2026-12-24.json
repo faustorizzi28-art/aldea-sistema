@@ -1,0 +1,23 @@
+{
+  "ceja": "DÍA 9",
+  "fecha": "Jueves 24/12",
+  "pregunta": "¿Cómo festejamos|la Navidad?",
+  "pila": ["dia9/grupo-caras.jpg", "dia9/arbol-gorro2.jpg", "dia9/arbol-nena1.jpg", "dia9/grupo-saludo.jpg", "dia9/arbol-nene.jpg", "dia9/grupo-chau.jpg"],
+  "aviso": {
+    "fiestas": true,
+    "ceja": "🎄 NOCHEBUENA",
+    "dia": "De parte de toda la Aldea",
+    "titulo": "¡FELICES|FIESTAS!",
+    "lineas": ["🎁 ¡Linda Navidad!", "En familia y con mucho amor ❤️", "☀️ Nos vemos el lunes 28"]
+  },
+  "momentos": [
+    { "etiqueta": "Armamos nuestro arbolito", "emoji": "🎄", "tomas": ["dia9/arbol-solo.jpg", "dia9/arbol-nenas.jpg"] },
+    { "etiqueta": "¡Foto con el arbolito!", "emoji": "📸", "tomas": ["dia9/arbol-gorro1.jpg", "dia9/arbol-nena2.jpg", "dia9/arbol-nene.jpg", "dia9/arbol-nena1.jpg"] },
+    { "etiqueta": "Plastilina y heladito", "emoji": "🍦", "triptico": true, "tomas": [ { "src": "dia9/plastilina1.jpg", "y": 50 }, { "src": "dia9/plastilina2.jpg", "y": 40 }, { "src": "dia9/helado.jpg", "y": 42 } ] },
+    { "etiqueta": "¡Todos juntos!", "emoji": "🎅", "triptico": true, "confeti": true, "tomas": [ { "src": "dia9/grupo-saludo.jpg", "y": 55 }, { "src": "dia9/grupo-chau.jpg", "y": 60 }, { "src": "dia9/grupo-caras.jpg", "y": 55 } ] },
+    { "etiqueta": "¡Feliz Navidad!", "emoji": "⭐", "tomas": ["dia9/grupo-sentados.jpg", "dia9/arbol-gorro2.jpg"] }
+  ],
+  "cierre": "¡FELIZ|NAVIDAD!",
+  "firma": "Escuela de Verano|Aldea de Valle",
+  "cuenta": null
+}
