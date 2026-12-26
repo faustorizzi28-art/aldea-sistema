@@ -1,0 +1,110 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:IS;src:url(../../videos/public/fonts/instrument-serif-latin-400-italic.woff2);font-style:italic}
+@font-face{font-family:Arch;src:url(../../videos/public/fonts/archivo-latin-500-normal.woff2);font-weight:500}
+@font-face{font-family:Arch;src:url(../../videos/public/fonts/archivo-latin-800-normal.woff2);font-weight:800}
+html,body{margin:0;background:#1E3226}
+#c{width:1080px;height:1920px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#2F4A38 0%,#1E3226 55%,#121f17 100%)}
+.ph{position:absolute;inset:0;opacity:0;overflow:hidden}
+.ph img{position:absolute;left:50%;top:50%;height:1920px;width:auto;min-width:1080px;object-fit:cover;filter:brightness(.62) saturate(1.05) sepia(.28) contrast(1.05)}
+.tint{position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,31,23,.75) 0%,rgba(30,50,38,.25) 38%,rgba(30,50,38,.35) 62%,rgba(18,31,23,.9) 100%)}
+.vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(0,0,0,.55) 100%);pointer-events:none}
+#bok,#snow{position:absolute;inset:0}
+.b{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,224,130,.95) 0%,rgba(242,202,17,.45) 40%,rgba(242,202,17,0) 70%)}
+.s{position:absolute;width:6px;height:6px;border-radius:50%;background:#FFF6D6;box-shadow:0 0 10px 3px rgba(255,230,150,.8)}
+.frame{position:absolute;inset:46px;border:3px solid rgba(242,202,17,.55);border-radius:34px;pointer-events:none}
+.txt{position:absolute;left:0;right:0;text-align:center;color:#F4EFE3;opacity:0}
+.k{font:800 34px Arch;letter-spacing:.32em;color:#F2CA11}
+.big{font:italic 400 250px/0.86 IS;color:#F4EFE3;text-shadow:0 0 40px rgba(242,202,17,.35)}
+.gold{background:linear-gradient(100deg,#F2CA11 0%,#FFF1B0 var(--sh,50%),#F2CA11 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ser{font:italic 400 108px/1.02 IS}
+.ser2{font:italic 400 96px/1.04 IS}
+.ar{font:500 40px/1.35 Arch;letter-spacing:.04em;color:#F4EFE3}
+.line{display:block}
+.pill{display:inline-block;font:800 36px Arch;letter-spacing:.14em;background:#F2CA11;color:#1E3226;padding:16px 38px;border-radius:999px}
+#flash{position:absolute;inset:0;background:#FFF3C4;opacity:0}
+.star{position:absolute;color:#F2CA11;font-size:60px;text-shadow:0 0 20px rgba(242,202,17,.9)}
+</style></head><body><div id="c">
+<div class="ph" id="p0"><img src="../../videos/public/fotos/aldea-deck.jpg"></div>
+<div class="ph" id="p1"><img src="../../videos/public/fotos/aldea-patio-verde.jpg"></div>
+<div class="ph" id="p2"><img src="../../videos/public/fotos/aldea-pileta-tobogan.jpg"></div>
+<div class="ph" id="p3"><img src="../../videos/public/fotos/aldea-quincho.jpg"></div>
+<div class="ph" id="p4"><img src="../../videos/public/fotos/hero-fogon.jpg"></div>
+<div class="tint" id="tint" style="opacity:0"></div>
+<div id="bok"></div><div id="snow"></div>
+<div class="vig"></div>
+<div class="frame" id="frame"></div>
+
+<!-- S1 -->
+<img id="logo1" src="../../videos/public/fotos/logo-aldea.png" style="position:absolute;left:50%;top:330px;height:190px;transform:translateX(-50%);opacity:0">
+<div class="txt" id="t1k" style="top:560px"><span class="k">ALDEA DE VALLE TE DESEA</span></div>
+<div class="txt" id="t1a" style="top:700px"><span class="big">Felices</span></div>
+<div class="txt" id="t1b" style="top:930px"><span class="big gold" id="fg">Fiestas</span></div>
+<div class="txt" id="t1c" style="top:1240px"><span class="ar">a toda nuestra comunidad ✨</span></div>
+
+<!-- S2 -->
+<div class="txt" id="m0" style="top:1180px"><span class="ser line">Gracias por un 2026</span><span class="ser line gold">lleno de encuentros</span></div>
+<div class="txt" id="m1" style="top:1180px"><span class="ser line">a cada familia, escuela,</span><span class="ser line gold">equipo y amigo</span></div>
+<div class="txt" id="m2" style="top:1180px"><span class="ser line">que eligió compartir</span><span class="ser line gold">su tiempo con nosotros</span></div>
+<div class="txt" id="m3" style="top:1180px"><span class="ser line">¡ustedes hacen de Aldea</span><span class="ser line gold">un lugar con vida!</span></div>
+
+<!-- S3 -->
+<div class="txt" id="q" style="top:760px"><span class="ser2 line">Que estas fiestas</span><span class="ser2 line">nos encuentren juntos,</span><span class="ser2 line gold">en paz y en movimiento</span></div>
+
+<!-- S4 -->
+<div id="flash"></div>
+<img id="logo2" src="../../videos/public/fotos/logo-aldea.png" style="position:absolute;left:50%;top:400px;height:250px;transform:translateX(-50%);opacity:0">
+<div class="txt" id="f1" style="top:740px"><span class="ser line" style="font-size:132px">¡Feliz Navidad</span><span class="ser line gold" style="font-size:132px">y próspero 2027!</span></div>
+<div class="txt" id="f2" style="top:1120px"><span class="ar">con cariño, todo el equipo de</span><br><span style="font:800 64px Arch;letter-spacing:.12em;color:#F4EFE3">ALDEA DE VALLE</span></div>
+<div class="txt" id="f3" style="top:1380px"><span class="pill">@ALDEADEVALLE</span></div>
+</div>
+<script>
+const BAR = 4*60/88;
+const c = document.getElementById('c');
+const $ = id => document.getElementById(id);
+const cl = (x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const ease = x=>{x=cl(x);return 1-Math.pow(1-x,3)};
+const inout = x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+// fade in at a (dur d), out at b (dur e)
+function win(t,a,b,d=.6,e=.5){return cl((t-a)/d)*cl((b-t)/e)}
+// seeded random
+let seed=11;const R=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
+const bok=[];for(let i=0;i<34;i++){const e=document.createElement('div');e.className='b';const s=20+R()*90;e.style.width=e.style.height=s+'px';$('bok').appendChild(e);bok.push({e,x:R()*1080,y:R()*1920,s,v:15+R()*35,ph:R()*6.28,f:.4+R()*1.2,a:.25+R()*.55,dx:R()*40-20})}
+const snow=[];for(let i=0;i<70;i++){const e=document.createElement('div');e.className='s';const k=.4+R()*1;e.style.transform='scale('+k+')';$('snow').appendChild(e);snow.push({e,x:R()*1080,y:R()*1920,v:40+R()*70,ph:R()*6.28,w:20+R()*40,k})}
+const PH=[ // id, start, end, zoom from,to, pan x from,to
+ ['p0',BAR*2-.3,BAR*3+.3,1.12,1.25,-120,40],
+ ['p1',BAR*3-.3,BAR*4+.3,1.25,1.1,60,-60],
+ ['p2',BAR*4-.3,BAR*5+.3,1.1,1.24,-60,80],
+ ['p3',BAR*5-.3,BAR*6+.3,1.24,1.1,90,-40],
+ ['p4',BAR*6-.3,BAR*8+.15,1.05,1.2,0,0],
+];
+function render(t){
+  // bokeh + snow
+  const glow = 0.7+0.3*cl((t-BAR*8)/0.5);
+  for(const b of bok){const y=((b.y-b.v*t)%2100+2100)%2100-120;const x=b.x+Math.sin(t*.5+b.ph)*b.dx;const tw=.6+.4*Math.sin(t*b.f*2+b.ph);b.e.style.transform=`translate(${x}px,${y}px)`;b.e.style.opacity=b.a*tw*glow}
+  for(const s of snow){const y=((s.y+s.v*t)%2000+2000)%2000-40;const x=s.x+Math.sin(t*.8+s.ph)*s.w;s.e.style.left=x+'px';s.e.style.top=y+'px';s.e.style.opacity=.35+.35*Math.sin(t*3+s.ph)}
+  // photos
+  let anyPh=0;
+  for(const [id,a,b,z0,z1,x0,x1] of PH){const o=win(t,a,b,.6,.6);anyPh=Math.max(anyPh,o);const p=cl((t-a)/(b-a));const z=z0+(z1-z0)*p, x=x0+(x1-x0)*p;const el=$(id);el.style.opacity=o;el.firstChild.style.transform=`translate(-50%,-50%) translateX(${x}px) scale(${z})`}
+  $('p4').style.opacity=win(t,BAR*6-.3,BAR*8+.15,.6,.6)*.9;
+  $('tint').style.opacity=anyPh;
+  // S1
+  const e1=BAR*2-.25;
+  $('logo1').style.opacity=win(t,.2,e1,.8,.45); $('logo1').style.transform=`translateX(-50%) translateY(${(1-ease((t-.2)/1))*30}px)`;
+  $('t1k').style.opacity=win(t,.7,e1,.7,.45); $('t1k').style.letterSpacing=(1-ease((t-.7)/1.5))*.2+'em';
+  for(const [id,a] of [['t1a',1.3],['t1b',2.0]]){const el=$(id);el.style.opacity=win(t,a,e1,.7,.45);const k=ease((t-a)/1);el.style.transform=`translateY(${(1-k)*60}px) scale(${.92+.08*k})`;el.style.filter=`blur(${(1-k)*12}px)`}
+  $('fg').style.setProperty('--sh',(cl((t-2.4)/1.6)*140-20)+'%');
+  $('t1c').style.opacity=win(t,3.0,e1,.7,.45);
+  // S2 messages
+  for(let i=0;i<4;i++){const a=BAR*(2+i)+.25,b=BAR*(3+i)-.15;const el=$('m'+i);el.style.opacity=win(t,a,b,.55,.35);const k=ease((t-a)/.8);el.style.transform=`translateY(${(1-k)*40}px)`;el.style.filter=`blur(${(1-k)*8}px)`}
+  // S3
+  {const a=BAR*6+.3,b=BAR*8-.1;const el=$('q');el.style.opacity=win(t,a,b,.8,.3);const k=ease((t-a)/1.2);el.style.transform=`translateY(${(1-k)*40}px)`;el.style.filter=`blur(${(1-k)*8}px)`}
+  // S4
+  const f=BAR*8;
+  $('flash').style.opacity=t>=f? .85*Math.exp(-(t-f)*4):0;
+  const k2=ease((t-f)/.9);
+  $('logo2').style.opacity=cl((t-f)/.3); $('logo2').style.transform=`translateX(-50%) scale(${.8+.2*k2})`;
+  for(const [id,a] of [['f1',.25],['f2',.9],['f3',1.4]]){const el=$(id);const kk=ease((t-f-a)/.8);el.style.opacity=t>f? cl((t-f-a)/.6):0;el.style.transform=`translateY(${(1-kk)*40}px)`}
+  $('frame').style.opacity=.5+.5*cl((t-f)/.5);
+}
+window.render=render;
+</script></body></html>
