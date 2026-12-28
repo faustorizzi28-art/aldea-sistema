@@ -1110,7 +1110,7 @@ function confirmarRenovar(btn) {
 let PR = null, prTab = 'hoy', LISTA = null, FOTOS = [];
 async function profeCargar(tab) {
   if (!PR) pintar('<div class="cargando">☀️ Cargando…</div>');
-  try { PR = await api('profeInicio', {}, 'profe'); } catch (e) { return pintar('<div class="cargando">' + esc(e.message) + '</div>'); }
+  try { PR = await api('profeInicio', {}, 'profe'); } catch (e) { return pintar('<div class="cargando">' + esc(e.message) + '<br><br><button class="btn claro" onclick="salir(\'profe\')">Cerrar sesión</button></div>'); }
   tema(PR.profe.sedes.length === 1 ? PR.profe.sedes[0] : null);
   vProfe(tab || prTab);
 }
@@ -1147,7 +1147,8 @@ function pMas() {
     ${puede('pileta') ? item('pileta', '🛟', 'Lista de pileta', 'Quién sabe nadar, por grupo') : ''}
     ${item('horas', '💰', 'Mis horas', 'Lo que trabajaste y lo que te toca cobrar')}
     ${item('docs', '📄', 'Mis documentos' + (PR.docsFaltan ? ' (faltan ' + PR.docsFaltan + ')' : ''), 'DNI, ficha médica, RCP y lo que pide la muni')}
-    ${LS.get('tok_admin') ? `<a class="btn full" href="${PUB.url}?p=admin" style="margin-top:12px">🗂️ Ir a Administración</a>` : ''}`;
+    ${LS.get('tok_admin') ? `<a class="btn full" href="${PUB.url}?p=admin" style="margin-top:12px">🗂️ Ir a Administración</a>` : ''}
+    <button class="btn claro full" style="margin-top:12px" onclick="salir('profe')">🚪 Cerrar sesión</button>`;
 }
 function pHoy() {
   const ab = PR.abierto;
