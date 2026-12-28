@@ -73,7 +73,7 @@ const CONFIG = {
   reglamento: [
     { n: 1, titulo: 'Datos generales', destacado: 'De lunes a viernes, del 14/12/2026 al 19/02/2027, para chicos y chicas de 2 a 13 años.', items: [
       'Opcionales: pre-hora de 8 a 9 h y post-hora de 13 a 14 h.', 'No hay actividad los feriados: 25/12, 1/1 y Carnaval (8 y 9/2).',
-      'Los 24 y 31 de diciembre la salida es hasta las 14 h.', 'Grupos por edad, cada uno con sus profes.', 'Sala de 2 y 3 años con seños de jardín: solo de mañana, de 9 a 12 h, mismo valor que el turno mañana ($100.000 la semana). Post-hora opcional de 12 a 13 h: $25.000 por semana. Si todavía está dejando los pañales, lo acompañamos: mandá pañales y una muda de ropa.'] },
+      'Los 24 y 31 de diciembre la salida es hasta las 14 h.', 'Grupos por edad, cada uno con sus profes.', 'Sala de 2 y 3 años con seños de jardín, de mañana o de tarde. Mañana: de 9 a 12 h, mismo valor que el turno mañana ($100.000 la semana), con post-hora opcional de 12 a 13 h ($25.000 por semana). Tarde: de 13:30 a 17 h, mismo valor que el turno tarde ($90.000 la semana). Si todavía está dejando los pañales, lo acompañamos: mandá pañales y una muda de ropa.'] },
     { n: 2, titulo: 'Inscripción y reserva', destacado: 'El lugar queda reservado con el formulario completo, la inscripción y la seña del 50%.', items: [
       'Completá el formulario de inscripción: uno por cada chico.', 'Pagá la inscripción: $35.000 pagando la seña hasta el 30/11 y $50.000 desde el 1/12. Se paga una vez por temporada.',
       'Pagá la seña del 50% del paquete elegido.', 'Aboná el saldo antes de empezar la primera semana reservada.',
@@ -131,7 +131,7 @@ const CONFIG = {
       actividades: ['Natación y pileta', 'Karate', 'Patín', 'Gimnasia', 'Fútbol', 'Arte', 'Música', 'Naturaleza'],
       destacado: ['Viernes', 'Día temático con show de GLORIN'],
       ficha: [
-        ['Edades', 'De 2 a 13 años, grupos por edad. Sala de 2 y 3 con seños de jardín, de 9 a 12 h (post-hora opcional hasta las 13 h)'],
+        ['Edades', 'De 2 a 13 años, grupos por edad. Sala de 2 y 3 con seños de jardín: mañana de 9 a 12 h (post-hora opcional hasta las 13 h) o tarde de 13:30 a 17 h'],
         ['Horarios', 'Mañana 9 a 13 h · Tarde 13:30 a 17 h · Completa 9 a 17 h · Pack 8 a 14 h'],
         ['Opcionales', 'Pre-hora 8 a 9 h · Post-hora 13 a 14 h · Almuerzo $10.000/día (jornada completa y pack 8 a 14)'],
         ['Comidas', 'Desayuno y merienda: los traen o los compran en Aldea · Almuerzo $10.000 por día'],
@@ -615,13 +615,13 @@ function accInscribir_(d) {
   } finally { lock.releaseLock(); }
 }
 
-/** Sala de 2 y 3: solo turno mañana (9 a 12 h). Único opcional: post-hora de 12 a 13 h. Mismo valor que el turno mañana. */
+/** Sala de 2 y 3: turno mañana (9 a 12 h, único opcional la post-hora de 12 a 13 h) o turno tarde (13:30 a 17 h, sin opcionales). Mismo valor que esos turnos. */
 function chequearSala23_(chicos, plan, sede) {
   const ex = plan.extras || [];
   chicos.forEach(c => {
     const sala = !!c.nacimiento && edadEn_(iso_(c.nacimiento), sede.inicio) <= 3;
-    if (sala && (plan.turno !== 'manana' || ex.some(e => e !== 'posthora23')))
-      throw new Error('La Sala de 2 y 3 es solo de mañana, de 9 a 12 h. El único opcional es la post-hora de 12 a 13 h. Para ' + c.nombre + ' elegí el turno Mañana y, si querés, esa post-hora. Si un hermano va en otro horario u otros opcionales, inscribilo aparte con el mismo mail (el descuento de hermanos se mantiene).');
+    if (sala && !((plan.turno === 'manana' && ex.every(e => e === 'posthora23')) || (plan.turno === 'tarde' && !ex.length)))
+      throw new Error('La Sala de 2 y 3 va de mañana (9 a 12 h, con post-hora opcional de 12 a 13 h) o de tarde (13:30 a 17 h). Para ' + c.nombre + ' elegí el turno Mañana o Tarde. Si un hermano va en otro horario u otros opcionales, inscribilo aparte con el mismo mail (el descuento de hermanos se mantiene).');
     if (!sala && ex.indexOf('posthora23') >= 0)
       throw new Error('La post-hora de 12 a 13 h es solo para la Sala de 2 y 3. Para ' + c.nombre + ' elegí la post-hora de 13 a 14 h.');
   });
