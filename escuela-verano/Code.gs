@@ -1960,9 +1960,14 @@ function accEditarPlanInsc_(d, sesion) {
   else Object.assign(plan, { modalidad: 'dias', dias });
   const q = cotizarPuro_(pub, plan, 1, { hoy: hoy_(), etapaId: etapa.id, sinMatricula: [true] });
   if (!q.cantDias) throw new Error('No pude recalcular: la inscripción no tiene días.');
-  const descuento = Math.max(0, Math.round(Number(d.descuento) || 0));
+  let descuento = Math.max(0, Math.round(Number(d.descuento) || 0));
+  // Descuento de hermanos: si la inscripción lo tenía y no se tocó a mano, se recalcula sobre la cuota nueva
+  // (si no, al sumar días quedaba fijo el monto viejo y los días nuevos iban sin descuento)
+  const pctH = pctHermanoInsc_(i, P);
+  const autoH = !!pctH && /hermano/i.test(String(i.notas || '')) && descuento === (Number(i.descuento) || 0);
+  if (autoH) descuento = Math.round(q.base * pctH / 100 / 100) * 100;
   const tope = Math.round(q.base * (CONFIG.topeDescuentoAdministrativoPct || 0) / 100);
-  if (sesion.n !== 'dueno' && descuento > tope && descuento !== (Number(i.descuento) || 0))
+  if (sesion.n !== 'dueno' && !autoH && descuento > tope && descuento !== (Number(i.descuento) || 0))
     throw new Error('Descuentos de más de ' + pesos_(tope) + ' (' + CONFIG.topeDescuentoAdministrativoPct + '%) los aprueba la dirección.');
   const matricula = Number(i.matricula) || 0;
   const total = Math.max(0, q.subtotal - descuento + matricula);
@@ -1975,6 +1980,19 @@ function accEditarPlanInsc_(d, sesion) {
   if (cambiaDias) Object.assign(cambios, { dias: q.dias.join(','), cantDias: q.cantDias, fechaInicio: q.dias[0], fechaFin: q.dias[q.dias.length - 1], modalidad: plan.modalidad === 'semanas' ? 'Semanas' : 'Días sueltos' });
   actualizar_('Inscripciones', i._fila, cambios);
   return Object.assign(res, recalcularInsc_(i.id));
+}
+
+/** % de descuento de hermano que le toca a esta inscripción: cuenta los hermanos inscriptos antes que él. */
+function pctHermanoInsc_(i, P) {
+  let H = P.descuentoHermanos || [];
+  if (typeof H === 'number') H = [0, H];
+  if (!H.length) return 0;
+  const mio = new Date(i.creado).getTime() || 0, antes = {};
+  filas_('Inscripciones').forEach(x => {
+    if (x.familiaId !== i.familiaId || !x.chicoId || x.chicoId === i.chicoId || x.estado === 'Cancelada' || esEvento_(x)) return;
+    if ((new Date(x.creado).getTime() || 0) <= mio) antes[x.chicoId] = 1;
+  });
+  return H[Math.min(Object.keys(antes).length, H.length - 1)] || 0;
 }
 
 function accAsignarGrupo_(d, sesion) {
