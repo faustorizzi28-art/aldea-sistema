@@ -1,0 +1,26 @@
+{
+ "ceja": "NUESTRO EQUIPO",
+ "titulo": "Personal\ncapacitado",
+ "cierre": "Un equipo que\ncuida y acompaña",
+ "puntos": [
+  {
+   "clip": "seg-equipo-0.mp4",
+   "texto": "Profes con experiencia trabajando con chicos"
+  },
+  {
+   "clip": "seg-equipo-1.mp4",
+   "texto": "Coordinación presente todo el día"
+  },
+  {
+   "clip": "seg-equipo-2.mp4",
+   "texto": "Apto médico de cada chico antes de empezar"
+  },
+  {
+   "clip": "seg-equipo-3.mp4",
+   "texto": "Fotos y novedades del día en la app"
+  }
+ ],
+ "intro": 1.8,
+ "punto": 2.6,
+ "final": 2.6
+}

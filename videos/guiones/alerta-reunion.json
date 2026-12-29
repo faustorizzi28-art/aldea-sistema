@@ -1,0 +1,12 @@
+{
+ "alerta": "ATENCIÓN|FAMILIAS",
+ "dia": "ESTE VIERNES",
+ "fecha": "11/12",
+ "hora": "18 H",
+ "titulo": "REUNIÓN|DE FAMILIAS",
+ "sub": "¡No te la pierdas!",
+ "temas": ["👋 Conocé al equipo", "☀️ Cómo es un día", "🏊 Pileta y seguridad", "🎒 Qué llevar", "📲 La app de la familia"],
+ "lugar": "📍 Aldea de Valle · Rep. de China 1890",
+ "cierre": "¡LOS ESPERAMOS!",
+ "clips": ["tension-11.mp4","tension-04.mp4","tension-14.mp4","tension-08.mp4","tension-12.mp4","tension-10.mp4","tension-13.mp4","tension-06.mp4","tension-15.mp4","tension-09.mp4"]
+}

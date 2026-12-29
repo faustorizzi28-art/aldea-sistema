@@ -1,0 +1,18 @@
+{
+  "ceja": "DÍA 1",
+  "titulo": "Escuela de Verano|Aldea de Valle",
+  "fecha": "Lunes 14/12",
+  "portada": "jornada/f01_carretilla.jpg",
+  "porToma": 1.4,
+  "momentos": [
+    { "etiqueta": "¡A moverse! 💃", "tomas": ["jornada/f02_baile.jpg", "jornada/f03_corren_salon.jpg"] },
+    { "etiqueta": "Juegos en la cancha ⚽", "tomas": ["jornada/v1149.mp4", "jornada/f01_carretilla.jpg", "jornada/f08_carrera.jpg"] },
+    { "etiqueta": "Merienda 🍪", "tomas": ["jornada/f04_merienda.jpg"] },
+    { "etiqueta": "A correr al sol ☀️", "tomas": ["jornada/f05_dos_nenas.jpg", "jornada/f06_nene_corre.jpg"] },
+    { "etiqueta": "Cintas al viento 🎀", "tomas": ["jornada/f07_cinta.jpg", "jornada/f09_pelo.jpg"] },
+    { "etiqueta": "Caras de día 1 😄", "tomas": ["jornada/f10_pulgar.jpg", "jornada/f11_sonrisa.jpg", "jornada/f12_lengua.jpg"] }
+  ],
+  "cierre": "¡ASÍ|ARRANCAMOS!",
+  "firma": "Escuela de Verano|Aldea de Valle",
+  "remate": "Mañana, más 🙌"
+}

@@ -1,0 +1,236 @@
+{
+ "titulo": "Arranca la temporada · Aldea",
+ "gancho": "¡ARRANCA LA ESCUELA DE VERANO!",
+ "tomas": [
+  {
+   "video": "aldea-5123.mp4",
+   "desde": 0.65,
+   "hasta": 3.56
+  },
+  {
+   "video": "aldea-5123.mp4",
+   "desde": 4.42,
+   "hasta": 5.34
+  },
+  {
+   "video": "aldea-5124.mp4",
+   "desde": 0,
+   "hasta": 2.1
+  },
+  {
+   "video": "aldea-5124.mp4",
+   "desde": 2.39,
+   "hasta": 6.84
+  },
+  {
+   "video": "aldea-5124.mp4",
+   "desde": 6.97,
+   "hasta": 7.72
+  },
+  {
+   "video": "aldea-5126.mp4",
+   "desde": 0.52,
+   "hasta": 2.94
+  },
+  {
+   "video": "aldea-5126.mp4",
+   "desde": 3.82,
+   "hasta": 6.82
+  },
+  {
+   "video": "aldea-5125.mp4",
+   "desde": 3.46,
+   "hasta": 9.2
+  },
+  {
+   "video": "aldea-5121.mp4",
+   "desde": 1.32,
+   "hasta": 3.48
+  }
+ ],
+ "subtitulos": [
+  {
+   "texto": "Comienza la temporada",
+   "inicio": 0.08,
+   "fin": 1.09,
+   "destacar": "temporada"
+  },
+  {
+   "texto": "2026 · 2027",
+   "inicio": 1.09,
+   "fin": 2.99
+  },
+  {
+   "texto": "de Aldea",
+   "inicio": 2.99,
+   "fin": 3.81,
+   "destacar": "aldea"
+  },
+  {
+   "texto": "Esta temporada",
+   "inicio": 3.83,
+   "fin": 4.85
+  },
+  {
+   "texto": "se viene con toda",
+   "inicio": 4.85,
+   "fin": 5.96,
+   "destacar": "toda"
+  },
+  {
+   "texto": "pileta",
+   "inicio": 6.01,
+   "fin": 6.75,
+   "destacar": "pileta"
+  },
+  {
+   "texto": "juego",
+   "inicio": 6.8,
+   "fin": 7.27,
+   "destacar": "juego"
+  },
+  {
+   "texto": "recreación",
+   "inicio": 7.32,
+   "fin": 8.0,
+   "destacar": "recreación"
+  },
+  {
+   "texto": "y para los días",
+   "inicio": 8.0,
+   "fin": 8.76
+  },
+  {
+   "texto": "de lluvia",
+   "inicio": 8.76,
+   "fin": 9.32,
+   "destacar": "lluvia"
+  },
+  {
+   "texto": "tenemos una propuesta",
+   "inicio": 9.32,
+   "fin": 10.41
+  },
+  {
+   "texto": "¡increíble!",
+   "inicio": 10.46,
+   "fin": 11.16,
+   "destacar": "increíble"
+  },
+  {
+   "texto": "El 14 de diciembre",
+   "inicio": 11.21,
+   "fin": 12.77,
+   "destacar": "14"
+  },
+  {
+   "texto": "¡arrancamos!",
+   "inicio": 12.77,
+   "fin": 13.58,
+   "destacar": "arrancamos"
+  },
+  {
+   "texto": "Tenemos horarios",
+   "inicio": 13.63,
+   "fin": 15.03,
+   "destacar": "horarios"
+  },
+  {
+   "texto": "por la mañana",
+   "inicio": 15.03,
+   "fin": 15.73,
+   "destacar": "mañana"
+  },
+  {
+   "texto": "y por la tarde",
+   "inicio": 15.73,
+   "fin": 16.58,
+   "destacar": "tarde"
+  },
+  {
+   "texto": "Tenemos un montón",
+   "inicio": 16.63,
+   "fin": 17.83,
+   "destacar": "montón"
+  },
+  {
+   "texto": "de cosas nuevas",
+   "inicio": 17.83,
+   "fin": 18.82,
+   "destacar": "nuevas"
+  },
+  {
+   "texto": "Te invitamos",
+   "inicio": 18.87,
+   "fin": 19.65
+  },
+  {
+   "texto": "a inscribirte",
+   "inicio": 19.65,
+   "fin": 20.56,
+   "destacar": "inscribirte"
+  },
+  {
+   "texto": "Hablanos",
+   "inicio": 20.61,
+   "fin": 21.21
+  },
+  {
+   "texto": "y guardá tu lugar",
+   "inicio": 21.21,
+   "fin": 22.32,
+   "destacar": "lugar"
+  },
+  {
+   "texto": "Asegurá tu lugar",
+   "inicio": 22.37,
+   "fin": 23.17,
+   "destacar": "lugar"
+  },
+  {
+   "texto": "en la escuelita",
+   "inicio": 23.17,
+   "fin": 23.79
+  },
+  {
+   "texto": "de verano",
+   "inicio": 23.79,
+   "fin": 24.43,
+   "destacar": "verano"
+  }
+ ],
+ "fotos": [
+  {
+   "foto": "pileta-verano.jpg",
+   "inicio": 5.96,
+   "fin": 7.23
+  },
+  {
+   "foto": "clase-chicos.jpg",
+   "inicio": 7.27,
+   "fin": 8.33
+  },
+  {
+   "foto": "escuela-verano.jpg",
+   "inicio": 17.78,
+   "fin": 18.72
+  },
+  {
+   "foto": "patin-artistico.jpg",
+   "inicio": 14.98,
+   "fin": 15.88
+  }
+ ],
+ "cierre": {
+  "titulo": "ESCUELA DE VERANO",
+  "subtitulo": "2026-27",
+  "datos": [
+   "Desde el 14 de diciembre",
+   "De 2 a 13 años",
+   "Pileta todos los días"
+  ],
+  "cta": "¡Inscribite! Link en la bio"
+ },
+ "musica": "ritmo-entreno.mp3",
+ "volumenMusica": 0.07
+}

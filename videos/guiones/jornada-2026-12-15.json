@@ -1,0 +1,17 @@
+{
+  "ceja": "DÍA 2",
+  "titulo": "Escuela de Verano|Aldea de Valle",
+  "fecha": "Martes 15/12",
+  "portada": "dia2/aros.jpg",
+  "porToma": 1.5,
+  "momentos": [
+    { "etiqueta": "Circuito de aros 🎯", "tomas": ["dia2/aros.jpg", "dia2/cancha.jpg"] },
+    { "etiqueta": "En la cancha ⚽", "tomas": ["dia2/frisbee.jpg", "dia2/jenga.jpg"] },
+    { "etiqueta": "¡A la pileta! 🏊", "tomas": ["dia2/pileta.jpg"] },
+    { "etiqueta": "Taller de masa 🟢", "tomas": ["dia2/masa1.jpg", "dia2/masa2.jpg", "dia2/masa3.jpg"] },
+    { "etiqueta": "Acrobacias 🤸", "tomas": ["dia2/spagat.jpg"] }
+  ],
+  "cierre": "¡SEGUIMOS|SUMANDO!",
+  "firma": "Escuela de Verano|Aldea de Valle",
+  "remate": "Mañana, más 🙌"
+}

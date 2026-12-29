@@ -1,0 +1,26 @@
+{
+ "ceja": "EL CUIDADO DE TUS HIJOS",
+ "titulo": "Cada chico,\ncuidado",
+ "cierre": "Tus hijos,\nen buenas manos",
+ "puntos": [
+  {
+   "clip": "seg-cuidado-0.mp4",
+   "texto": "Grupos por edad, cada uno con su profe"
+  },
+  {
+   "clip": "seg-cuidado-1.mp4",
+   "texto": "Sala de 2 y 3 con su seño"
+  },
+  {
+   "clip": "seg-cuidado-2.mp4",
+   "texto": "Asistencia en la app, todos los días"
+  },
+  {
+   "clip": "seg-cuidado-3.mp4",
+   "texto": "Retiro solo con adultos autorizados y DNI"
+  }
+ ],
+ "intro": 1.8,
+ "punto": 2.6,
+ "final": 2.6
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Aldea · Equipo",
+  "short_name": "Aldea Equipo",
+  "description": "App del equipo de la Escuela de Verano Aldea de Valle: marcar entrada, asistencia, fotos y documentos.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#E8F3FC",
+  "theme_color": "#1E7BC8",
+  "lang": "es",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

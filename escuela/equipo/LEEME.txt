@@ -1,0 +1,3 @@
+App del equipo para el celu (aldeadevalle.github.io/equipo)
+Subir esta carpeta "equipo" completa al repositorio aldeadevalle/aldeadevalle.github.io:
+index.html, manifest.json, icono-192.png, icono-512.png, apple-touch-icon.png
