@@ -1,0 +1,69 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Anton;src:url(../../videos/public/fonts/anton-latin-400-normal.woff2)}
+@font-face{font-family:IS;src:url(../../videos/public/fonts/instrument-serif-latin-400-italic.woff2);font-style:italic}
+@font-face{font-family:Arch;src:url(../../videos/public/fonts/archivo-latin-800-normal.woff2);font-weight:800}
+html,body{margin:0;background:#1E3226}
+#c{width:1080px;height:1920px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#2F4A38 0%,#1E3226 55%,#0f1a13 100%)}
+canvas{position:absolute;inset:0}
+.frame{position:absolute;inset:46px;border:3px solid rgba(242,202,17,.6);border-radius:34px}
+.t{position:absolute;left:0;right:0;text-align:center;opacity:0;color:#F4EFE3}
+.k{font:800 34px Arch;letter-spacing:.32em;color:#F2CA11}
+.num{font:400 560px/1 Anton;color:#F2CA11;text-shadow:0 0 60px rgba(242,202,17,.5)}
+.fe{font:italic 400 200px/1 IS;color:#F4EFE3}
+.yr{font:400 400px/0.9 Anton;background:linear-gradient(100deg,#F2CA11 0%,#FFF3B8 var(--sh,50%),#F2CA11 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 40px rgba(242,202,17,.45))}
+.ser{font:italic 400 104px/1.05 IS}.gold{color:#F2CA11}
+.pill{display:inline-block;font:800 36px Arch;letter-spacing:.14em;background:#F2CA11;color:#1E3226;padding:16px 38px;border-radius:999px}
+#flash{position:absolute;inset:0;background:#FFF6D0;opacity:0}
+.ring{position:absolute;left:50%;top:960px;width:10px;height:10px;border:6px solid #F2CA11;border-radius:50%;opacity:0;transform:translate(-50%,-50%)}
+</style></head><body><div id="c">
+<canvas id="cv" width="1080" height="1920"></canvas>
+<div class="frame"></div>
+<div class="ring" id="ring"></div>
+<img id="logo" src="../../videos/public/fotos/logo-aldea.png" style="position:absolute;left:50%;top:330px;height:150px;transform:translateX(-50%);opacity:0">
+<div class="t" id="kk" style="top:520px"><span class="k">ALDEA DE VALLE</span></div>
+<div class="t" id="n3" style="top:680px"><span class="num">3</span></div>
+<div class="t" id="n2" style="top:680px"><span class="num">2</span></div>
+<div class="t" id="n1" style="top:680px"><span class="num">1</span></div>
+<div class="t" id="fe" style="top:560px"><span class="fe">¡Feliz</span></div>
+<div class="t" id="yr" style="top:790px"><span class="yr" id="yrs">2027!</span></div>
+<div class="t" id="m1" style="top:760px"><span class="ser" style="display:block">Gracias por un 2026</span><span class="ser gold" style="display:block">lleno de encuentros</span></div>
+<div class="t" id="m2" style="top:760px"><span class="ser" style="display:block">Que este año nos encuentre</span><span class="ser gold" style="display:block">juntos y en movimiento</span></div>
+<img id="logo2" src="../../videos/public/fotos/logo-aldea.png" style="position:absolute;left:50%;top:480px;height:230px;transform:translateX(-50%);opacity:0">
+<div class="t" id="f1" style="top:780px"><span class="ser" style="font-size:140px;display:block">¡Feliz</span><span class="ser gold" style="font-size:140px;display:block">Año Nuevo!</span></div>
+<div class="t" id="f2" style="top:1120px"><span style="font:800 40px Arch;letter-spacing:.12em">TE ESPERAMOS EN 2027</span><br><span style="font:800 66px Arch;letter-spacing:.12em;line-height:1.6">ALDEA DE VALLE</span></div>
+<div class="t" id="f3" style="top:1350px"><span class="pill">@ALDEADEVALLE</span></div>
+<div id="flash"></div>
+</div><script>
+const $=i=>document.getElementById(i);const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));const ease=x=>1-Math.pow(1-cl(x),3);
+const win=(t,a,b,d=.35,e=.3)=>cl((t-a)/d)*cl((b-t)/e);
+let seed=7;const R=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
+const COLS=['#F2CA11','#FFF3B8','#F4EFE3','#FFD95A','#E8B44A'];
+const BURSTS=[];const add=(t,x,y,n=90,sp=520)=>{const ps=[];for(let i=0;i<n;i++){const a=R()*6.283,v=sp*(.35+.65*Math.sqrt(R()));ps.push({a,v,c:COLS[Math.floor(R()*COLS.length)],s:2+R()*3})}BURSTS.push({t,x,y,ps})};
+add(3.0,540,700,140,650);add(3.25,260,520);add(3.45,820,560);add(4.2,300,1250,80);add(4.6,800,1150,80);add(5.3,540,420,100);add(6.1,220,900,70);add(6.6,860,820,70);
+for(let k=0;k<7;k++)add(7.2+k*1.0,150+R()*780,300+R()*500,60,420);
+add(11.0,540,380,110,560);add(11.5,250,1500,70);add(11.9,830,1500,70);add(12.6,540,1650,60);add(13.2,300,380,60);add(13.6,780,400,60);
+const cx=$('cv').getContext('2d');
+const stars=[];for(let i=0;i<90;i++)stars.push({x:R()*1080,y:R()*1920,p:R()*6.28,s:.5+R()*1.6});
+function fw(t){cx.clearRect(0,0,1080,1920);
+ for(const s of stars){cx.globalAlpha=.25+.25*Math.sin(t*2+s.p);cx.fillStyle='#FFF3C4';cx.beginPath();cx.arc(s.x,s.y,s.s,0,6.283);cx.fill()}
+ cx.globalCompositeOperation='lighter';
+ for(const b of BURSTS){const dt=t-b.t;if(dt<-0.5||dt>2.4)continue;
+  if(dt<0){const y=1920-(1920-b.y)*ease((dt+0.5)/0.5);cx.globalAlpha=.9;cx.fillStyle='#FFE9A0';cx.beginPath();cx.arc(b.x,y,4,0,6.283);cx.fill();continue}
+  const al=cl(1-dt/2.2);
+  for(const p of b.ps){for(let k=0;k<4;k++){const d=Math.max(0,dt-k*0.035);const r=p.v*(1-Math.exp(-d*2.6))/2.6;const x=b.x+Math.cos(p.a)*r,y=b.y+Math.sin(p.a)*r+160*d*d;
+   cx.globalAlpha=al*(1-k*0.22)*(.7+.3*Math.sin(t*30+p.a*9));cx.fillStyle=p.c;cx.beginPath();cx.arc(x,y,p.s*(1-k*0.15),0,6.283);cx.fill()}}
+  if(dt<0.25){cx.globalAlpha=(1-dt/0.25)*.6;const g=cx.createRadialGradient(b.x,b.y,0,b.x,b.y,200);g.addColorStop(0,'#FFF6D0');g.addColorStop(1,'rgba(255,246,208,0)');cx.fillStyle=g;cx.fillRect(b.x-200,b.y-200,400,400)}}
+ cx.globalCompositeOperation='source-over';cx.globalAlpha=1}
+function render(t){fw(t);
+ $('logo').style.opacity=win(t,.05,2.95,.4,.25);$('kk').style.opacity=win(t,.2,2.95,.4,.25);
+ [['n3',0],['n2',1],['n1',2]].forEach(([id,a])=>{const el=$(id);const k=cl((t-a));el.style.opacity=t>=a&&t<a+1?cl((a+1-t)/0.25):0;el.style.transform=`scale(${1.35-0.35*ease(k*3)})`});
+ {const a=Math.floor(t);const k=t-a;const r=$('ring');if(t<3){r.style.opacity=(1-k)*.8;const s=200+900*ease(k);r.style.width=r.style.height=s+'px'}else r.style.opacity=0}
+ $('flash').style.opacity=t>=3?.9*Math.exp(-(t-3)*5):0;
+ {const k=ease((t-3.05)/.6);$('fe').style.opacity=win(t,3.05,6.9,.3,.35);$('fe').style.transform=`translateY(${(1-k)*50}px)`;
+  const k2=ease((t-3.2)/.7);$('yr').style.opacity=win(t,3.2,6.9,.25,.35);$('yr').style.transform=`scale(${.6+.4*k2+0.02*Math.sin(t*6)})`;$('yrs').style.setProperty('--sh',(cl((t-4)/1.5)*140-20)+'%')}
+ for(const [id,a,b] of [['m1',7.0,9.0],['m2',9.05,10.95]]){const el=$(id);el.style.opacity=win(t,a,b,.4,.3);const k=ease((t-a)/.7);el.style.transform=`translateY(${(1-k)*40}px)`;el.style.filter=`blur(${(1-k)*8}px)`}
+ const f=11;$('logo2').style.opacity=cl((t-f)/.35);$('logo2').style.transform=`translateX(-50%) scale(${.8+.2*ease((t-f)/.8)})`;
+ for(const [id,a] of [['f1',.2],['f2',.7],['f3',1.1]]){const el=$(id);el.style.opacity=t>f?cl((t-f-a)/.45):0;el.style.transform=`translateY(${(1-ease((t-f-a)/.7))*40}px)`}
+}
+window.render=render;
+</script></body></html>
