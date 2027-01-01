@@ -1,0 +1,75 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Bebas;src:url(../../videos/public/fonts/bebas-neue-latin-400-normal.woff2)}
+@font-face{font-family:Mont;src:url(../../videos/public/fonts/montserrat-latin-800-normal.woff2);font-weight:800}
+@font-face{font-family:MontI;src:url(../../videos/public/fonts/montserrat-latin-900-italic.woff2);font-weight:900;font-style:italic}
+html,body{margin:0;background:#000}
+#c{width:1080px;height:1920px;position:relative;overflow:hidden;background:#0b0b0b}
+.ph{position:absolute;inset:0;opacity:0;overflow:hidden}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 28%,rgba(0,0,0,0) 60%,rgba(0,0,0,.75) 100%)}
+#red{position:absolute;inset:0;background:#D7263D;mix-blend-mode:multiply;opacity:0}
+#wf{position:absolute;inset:0;background:#fff;opacity:0}
+.t{position:absolute;left:0;right:0;text-align:center;opacity:0}
+.r{display:inline-block;background:#D7263D;color:#fff;font:400 100px/1 Bebas;padding:10px 34px 2px;transform:rotate(-3deg);letter-spacing:.03em}
+.big{font:400 230px/0.86 Bebas;color:#fff;text-shadow:0 8px 30px rgba(0,0,0,.7)}
+.word{font:900 italic 150px/1 MontI;color:#fff;text-shadow:0 8px 30px rgba(0,0,0,.8);letter-spacing:-.01em}
+.stamp{position:absolute;top:300px;right:80px;font:400 90px/1 Bebas;color:#fff;border:6px solid #D7263D;padding:8px 20px 0;transform:rotate(6deg);opacity:0}
+.bar{position:absolute;left:-100px;width:1400px;height:70px;background:#D7263D;transform:rotate(-8deg);opacity:0}
+.end{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#2a0a0e 0%,#0b0b0b 65%);opacity:0}
+.grain{position:absolute;inset:0;opacity:.08;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence baseFrequency='.9' numOctaves='2'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>")}
+</style></head><body><div id="c">
+<div id="phs"></div>
+<div id="red"></div>
+<div class="sh"></div>
+<div class="bar" id="bar1" style="top:1500px"></div>
+<div class="stamp" id="stamp">2026</div>
+<div class="end" id="end"></div>
+<img id="logo" src="logo-bunkai.png" style="position:absolute;left:50%;top:560px;width:620px;transform:translateX(-50%);opacity:0">
+<div class="t" id="i1" style="top:1200px"><span class="r">UN AÑO DE</span></div>
+<div class="t" id="i2" style="top:1320px"><span class="big">KARATE</span></div>
+<div class="t" id="w" style="top:1390px"><span class="word" id="ws"></span></div>
+<div class="t" id="g1" style="top:1230px"><span class="r">GRACIAS POR</span></div>
+<div class="t" id="g2" style="top:1340px"><span class="big" style="font-size:200px">ESTE 2026</span></div>
+<img id="logo2" src="logo-bunkai.png" style="position:absolute;left:50%;top:330px;width:500px;transform:translateX(-50%);opacity:0">
+<div class="t" id="e1" style="top:850px"><span class="big" style="font-size:250px">¡FELIZ AÑO!</span></div>
+<div class="t" id="e2" style="top:1110px"><span class="r" style="font-size:96px">VAMOS POR UN GRAN</span></div>
+<div class="t" id="e3" style="top:1250px"><span class="big" style="font-size:330px;color:#fff">2027</span><span style="font-size:150px;vertical-align:60px"> 🥋</span></div>
+<div class="t" id="e4" style="top:1520px"><span style="font:800 40px Mont;color:#fff;letter-spacing:.08em">@BUNKAIDOJO · 3512 77-8769</span></div>
+<div id="wf"></div>
+<div class="grain"></div>
+</div><script>
+const $=i=>document.getElementById(i);const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));const ease=x=>1-Math.pow(1-cl(x),3);
+const F='../../videos/public/fotos/';
+const PH=['clase-karate','bunkai-grupo-aldea','bunkai-cer-saludo-grupo','bunkai-cer-saludo-ella','bunkai-cer-entrega','bunkai-cer-placa','bunkai-cer-victor','bunkai-cer-abrazo','bunkai-cer-emocion','bunkai-cer-saludo-bn','bunkai-cer-grupo'];
+const WORDS=['ESFUERZO','DISCIPLINA','RESPETO','CINTURONES','FAMILIA'];
+const T0=1.4,D=0.62;const starts=PH.map((_,i)=>T0+i*D);const TG=starts[10],TE=10.2;
+PH.forEach((p,i)=>{const d=document.createElement('div');d.className='ph';d.id='p'+i;d.innerHTML=`<img src="${F}${p}.jpg">`;$('phs').appendChild(d)});
+function render(t){
+ // intro
+ const k=ease((t-0.05)/0.35);$('logo').style.opacity=t<T0?cl(t/0.15)*cl((T0-t)/0.15):0;$('logo').style.transform=`translateX(-50%) scale(${1.6-0.6*k})`;
+ $('i1').style.opacity=t<T0?cl((t-0.45)/0.15)*cl((T0-t)/0.1):0;$('i2').style.opacity=t<T0?cl((t-0.7)/0.12)*cl((T0-t)/0.1):0;
+ $('i2').style.transform=`scale(${1.3-0.3*ease((t-0.7)/0.3)})`;
+ // photos
+ let cur=-1;for(let i=0;i<PH.length;i++){const a=starts[i],b=i<10?starts[i+1]:TE;const on=t>=a&&t<b;const el=$('p'+i);
+  if(i==10){el.style.opacity=t>=a?cl((TE+0.3-t)/0.3):0}else el.style.opacity=on?1:0;
+  if(t>=a&&t<b+0.3){cur=i;const dt=t-a;const s=i==10?1.12-0.1*ease(dt/(TE-a)):1.0+0.16*Math.exp(-dt*9);const rz=i==10?0:(i%2?1:-1)*1.5*Math.exp(-dt*8);
+   const sx=dt<0.12?Math.sin(dt*120)*14:0;el.firstChild.style.transform=`translateX(${sx}px) scale(${s}) rotate(${rz}deg)`;
+   el.firstChild.style.filter=(i==9)?'grayscale(1) contrast(1.2)':'contrast(1.08) saturate(1.1)'}}
+ const inM=t>=T0&&t<TG;const dtc=cur>=0?t-starts[Math.min(cur,10)]:9;
+ $('red').style.opacity=(t>=T0&&t<TG+0.1&&dtc<0.07)?0.8:0;
+ $('wf').style.opacity=t>=T0&&t<T0+0.1?.9*(1-(t-T0)/0.1):(t>=TE&&t<TE+0.2?.9*(1-(t-TE)/0.2):0);
+ // words every 2 photos
+ if(inM){const wi=Math.floor((t-T0)/(2*D));const wt=(t-T0)-wi*2*D;$('ws').textContent=WORDS[Math.min(wi,4)];$('w').style.opacity=cl(wt/0.06)*cl((2*D-wt)/0.08);$('w').style.transform=`scale(${1.25-0.25*ease(wt/0.2)})`}else $('w').style.opacity=0;
+ $('stamp').style.opacity=inM?1:0;$('stamp').style.transform=`rotate(6deg) scale(${1+0.06*Math.exp(-dtc*10)})`;
+ $('bar1').style.opacity=0;
+ // gracias
+ $('g1').style.opacity=t>=TG+0.2&&t<TE?cl((t-TG-0.2)/0.15):0;$('g2').style.opacity=t>=TG+0.45&&t<TE?cl((t-TG-0.45)/0.15):0;
+ $('g2').style.transform=`scale(${1.25-0.25*ease((t-TG-0.45)/0.3)})`;
+ // end
+ $('end').style.opacity=t>=TE?1:0;
+ const ke=t-TE;$('logo2').style.opacity=t>=TE?cl(ke/0.2):0;$('logo2').style.transform=`translateX(-50%) scale(${1.3-0.3*ease(ke/0.4)})`;
+ [['e1',0.35],['e2',0.9],['e3',1.15],['e4',1.7]].forEach(([id,a])=>{const el=$(id);el.style.opacity=t>=TE?cl((ke-a)/0.15):0;el.style.transform=`scale(${1.2-0.2*ease((ke-a)/0.3)})`});
+ $('e3').style.transform+=` translateY(${Math.sin(t*4)*3}px)`;
+}
+window.render=render;
+</script></body></html>
